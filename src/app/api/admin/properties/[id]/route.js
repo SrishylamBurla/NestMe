@@ -91,7 +91,7 @@ export async function PATCH(req, { params }) {
         <p>${message}</p>
 
         <p>
-          <a href="https://nestme.in/dashboard/properties">
+          <a href="https://nestme.in/properties/${property._id}">
             View Property
           </a>
         </p>

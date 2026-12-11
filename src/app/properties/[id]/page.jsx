@@ -1,4 +1,3 @@
-
 "use client";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -9,7 +8,7 @@ import {
   useGetPropertyByIdQuery,
   useGetSimilarPropertiesQuery,
   useGetReviewsQuery,
-  useAddReviewMutation
+  useAddReviewMutation,
 } from "@/store/services/PropertiesApi";
 
 import { useToggleSavePropertyMutation } from "@/store/services/savedApi";
@@ -22,7 +21,6 @@ import PropertyAgent from "@/components/PropertyAgent";
 import SimilarProperties from "@/components/SimilarProperties";
 import { ChevronLeft, Share } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-
 
 export default function PropertyDetailsPage() {
   const { id } = useParams();
@@ -50,10 +48,8 @@ export default function PropertyDetailsPage() {
 
   const { user } = useAuth();
 
-
   const alreadyReviewed = reviews.some(
-    review =>
-      review.user._id === user?._id
+    (review) => review.user._id === user?._id,
   );
 
   const submitReview = async () => {
@@ -62,18 +58,17 @@ export default function PropertyDetailsPage() {
         id: property._id,
         body: {
           rating,
-          comment
-        }
+          comment,
+        },
       }).unwrap();
       toast.success("Review Added");
       setComment("");
       setRating(5);
       setReviewModal(false);
-    }
-    catch {
+    } catch {
       toast.error("Failed to submit review");
     }
-  }
+  };
   const isSaved = property?.isSaved;
   const handleFavorite = async () => {
     try {
@@ -98,16 +93,11 @@ export default function PropertyDetailsPage() {
     }
   };
 
-
   const averageRating = reviews.length
     ? (
-      reviews.reduce(
-        (sum, review) => sum + review.rating,
-        0
-      ) / reviews.length
-    ).toFixed(1)
+        reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+      ).toFixed(1)
     : 0;
-
 
   if (isLoading) {
     return (
@@ -125,17 +115,14 @@ export default function PropertyDetailsPage() {
     );
   }
   return (
-    <div className="min-h-screen bg-[#f6f8fc] overflow-x-hidden">
-
+    <div className="min-h-screen w-full min-w-0 max-w-full bg-[#f6f8fc] overflow-x-clip">
       {/* ================= HERO SECTION ================= */}
 
-      <section className="relative">
-
+      <section className="relative w-full min-w-0 max-w-full">
         {/* HERO */}
-        <PropertyHero
-          property={property}
-          images={property.images}
-        />
+        <div className="w-full min-w-0 max-w-full overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full">
+          <PropertyHero property={property} images={property.images} />
+        </div>
 
         {/* DARK TOP OVERLAY */}
         <div
@@ -157,8 +144,9 @@ export default function PropertyDetailsPage() {
           className="
         fixed
         top-2
-        left-0
+        inset-x-0
         w-full
+        max-w-full
         z-[100]
         "
         >
@@ -195,9 +183,6 @@ export default function PropertyDetailsPage() {
 
             {/* RIGHT */}
             <div className="flex items-center gap-3">
-
-
-
               {/* FAVORITE */}
               <button
                 onClick={handleFavorite}
@@ -220,16 +205,10 @@ export default function PropertyDetailsPage() {
                 material-symbols-outlined
                 transition-all
                 duration-300
-                ${isSaved
-                      ? "text-red-500 scale-110"
-                      : "text-slate-900"
-                    }
+                ${isSaved ? "text-red-500 scale-110" : "text-slate-900"}
                 `}
                   style={{
-                    fontVariationSettings:
-                      isSaved
-                        ? "'FILL' 1"
-                        : "'FILL' 0",
+                    fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0",
                   }}
                 >
                   favorite
@@ -254,7 +233,6 @@ export default function PropertyDetailsPage() {
               >
                 <Share className="w-5 h-5 text-slate-900" />
               </button>
-
             </div>
           </div>
         </div>
@@ -266,19 +244,25 @@ export default function PropertyDetailsPage() {
         className="
       relative
       z-40
-      -mt-20
-      sm:-mt-24
-      lg:-mt-28
+      w-full
+      min-w-0
+      max-w-full
+      -mt-12
+      sm:-mt-20
+      lg:-mt-24
       "
       >
         <div
           className="
+        box-border
+        w-full
+        min-w-0
         max-w-7xl
         mx-auto
-        px-4
-        sm:px-6
-        lg:px-8
-        xl:px-10
+        px-3
+        sm:px-5
+        lg:px-6
+        xl:px-8
         "
         >
           {/* ================= GRID ================= */}
@@ -287,247 +271,160 @@ export default function PropertyDetailsPage() {
             className="
           grid
           grid-cols-1
-          xl:grid-cols-[1fr_360px]
-          gap-6
-          lg:gap-8
+          xl:grid-cols-[minmax(0,1fr)_340px]
+          w-full
+          min-w-0
+          items-start
+          gap-4
+          lg:gap-6
           "
           >
             {/* ================= LEFT CONTENT ================= */}
 
-            <div className="space-y-6 lg:space-y-8">
-
+            <div className="w-full min-w-0 max-w-full space-y-4 lg:space-y-6 [&>section]:min-w-0 [&>section]:max-w-full [&>section>*]:min-w-0 [&>section>*]:max-w-full">
               {/* OVERVIEW */}
               <section
                 className="
-              rounded-[32px]
+              w-full
+              min-w-0
+              max-w-full
+              rounded-2xl
+              sm:rounded-[32px]
               overflow-hidden
               "
               >
-                <PropertyOverview
-                  property={property}
-                />
+                <PropertyOverview property={property} />
               </section>
 
               {/* AMENITIES */}
               <section
                 className="
+              w-full
+              min-w-0
+              max-w-full
               bg-white
-              rounded-[32px]
+              rounded-2xl
+              sm:rounded-[32px]
               border border-slate-200
               shadow-sm
-              p-5
-              sm:p-6
-              lg:p-8
+              p-4
+              sm:p-5
+              lg:p-6
               "
               >
-                <PropertyAmenities
-                  amenities={
-                    property.amenities
-                  }
-                />
+                <PropertyAmenities amenities={property.amenities} />
               </section>
-
 
               {/* LOCATION */}
               <section
                 className="
+              w-full
+              min-w-0
+              max-w-full
               bg-white
-              rounded-[32px]
+              rounded-2xl
+              sm:rounded-[32px]
               border border-slate-200
               shadow-sm
               overflow-hidden
               "
               >
-                <PropertyLocation
-                  location={
-                    property.location
-                  }
-                />
+                <PropertyLocation location={property.location} />
               </section>
 
-
               {/* ABOUT PROPERTY */}
-              <section
-                className="bg-white rounded-[32px] border border-slate-200 shadow-sm p-6 lg:p-8"
-              >
-                <h2 className="text-2xl font-bold mb-5">
-                  About this property
-                </h2>
-                <p className="text-slate-600 leading-8">
+              <section className="w-full min-w-0 max-w-full bg-white rounded-2xl sm:rounded-[32px] border border-slate-200 shadow-sm p-4 sm:p-5 lg:p-6">
+                <h2 className="text-2xl font-bold mb-5">About this property</h2>
+                <p className="text-slate-600 leading-7 [overflow-wrap:anywhere]">
                   {property.description}
                 </p>
               </section>
 
-              <section className="bg-white rounded-[32px] border border-slate-200 shadow-sm p-6 lg:p-8">
-
+              <section className="w-full min-w-0 max-w-full bg-white rounded-2xl sm:rounded-[32px] border border-slate-200 shadow-sm p-4 sm:p-5 lg:p-6">
                 {/* Header */}
 
-                <div className="flex items-center justify-between mb-8">
-
+                <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between mb-6">
                   <div>
-
-                    <h2 className="text-2xl font-bold">
-                      Reviews & Ratings
-                    </h2>
+                    <h2 className="text-2xl font-bold">Reviews & Ratings</h2>
 
                     <p className="text-slate-500 mt-1">
                       See what buyers and tenants think
                     </p>
-
                   </div>
 
                   <button
                     disabled={alreadyReviewed}
                     onClick={() => setReviewModal(true)}
                     className={`
-        px-5 py-3 rounded-xl font-medium transition
-        ${alreadyReviewed
-                        ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-                        : "bg-slate-900 text-white hover:bg-black"}
-    `} >
-
-                    {alreadyReviewed
-                      ? "Already Reviewed"
-                      : "Write Review"}
-
+        w-full sm:w-auto shrink-0 px-4 py-3 rounded-xl font-medium transition
+        ${
+          alreadyReviewed
+            ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+            : "bg-slate-900 text-white hover:bg-black"
+        }
+    `}
+                  >
+                    {alreadyReviewed ? "Already Reviewed" : "Write Review"}
                   </button>
-
-
                 </div>
-
-
-
 
                 {/* Rating Summary */}
 
-
-                <div className="grid md:grid-cols-2 gap-8 mb-10">
-
-
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 min-w-0">
                   <div>
-
-                    <h1 className="text-6xl font-bold">
-
-                      {averageRating || 0}
-
-                    </h1>
-
+                    <h1 className="text-6xl font-bold">{averageRating || 0}</h1>
 
                     <div className="flex mt-2">
-
-                      {[1, 2, 3, 4, 5].map(i => (
-
-                        <span
-                          key={i}
-                          className="text-yellow-400 text-xl"
-                        >
-
+                      {[1, 2, 3, 4, 5].map((i) => (
+                        <span key={i} className="text-yellow-400 text-xl">
                           ★
-
                         </span>
-
                       ))}
-
                     </div>
 
-
-
                     <p className="text-slate-500 mt-2">
-
-                      {reviews.length}{" "}
-
-                      reviews
-
+                      {reviews.length} reviews
                     </p>
-
-
-
                   </div>
 
-
-
-
                   <div>
+                    {[5, 4, 3, 2, 1].map((star) => (
+                      <div key={star} className="flex items-center gap-3 mb-2">
+                        <span>{star}★</span>
 
-                    {[5, 4, 3, 2, 1].map(star => (
-
-
-                      <div
-                        key={star}
-                        className="flex items-center gap-3 mb-2"
-                      >
-
-                        <span>
-
-                          {star}
-
-                          ★
-
-                        </span>
-
-
-                        <div className="flex-1 bg-slate-100 rounded-full h-2">
-
+                        <div className="flex-1 min-w-0 bg-slate-100 rounded-full h-2">
                           <div
                             className="bg-yellow-400 h-2 rounded-full"
                             style={{
-                              width: '60%'
+                              width: "60%",
                             }}
                           />
-
                         </div>
-
-
                       </div>
-
                     ))}
-
                   </div>
-
-
                 </div>
-
-
-
 
                 {/* Reviews */}
 
-
-
                 <div className="space-y-5">
-
-
-                  {
-
-                    reviews.map((review) => (
-
-
-
-                      <div
-
-                        key={review._id}
-
-                        className="
+                  {reviews.map((review) => (
+                    <div
+                      key={review._id}
+                      className="
 border
 border-slate-200
 rounded-3xl
 p-5
 "
-
-                      >
-
-
-
-                        <div className="flex justify-between">
-
-
-                          <div className="flex gap-4">
-
-
-                            <div
-                              className="
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+                        <div className="flex min-w-0 gap-3">
+                          <div
+                            className="
 w-12
 h-12
+shrink-0
 rounded-full
 bg-indigo-100
 text-indigo-700
@@ -536,300 +433,65 @@ flex
 items-center
 justify-center
 "
-                            >
-
-                              {review.user?.name?.charAt(0)}
-
-                            </div>
-
-
-
-                            <div>
-
-
-                              <h3 className="font-semibold">
-
-                                {review.user?.name}
-
-                              </h3>
-
-
-                              <p className="text-sm text-slate-500">
-
-                                {
-
-                                  new Date(
-
-                                    review.createdAt
-
-                                  ).toLocaleDateString()
-
-                                }
-
-                              </p>
-
-
-                            </div>
-
-
+                          >
+                            {review.user?.name?.charAt(0)}
                           </div>
 
+                          <div className="min-w-0">
+                            <h3 className="font-semibold [overflow-wrap:anywhere]">
+                              {review.user?.name}
+                            </h3>
 
-
-
-
-                          <div className="flex">
-
-
-                            {
-
-                              [1, 2, 3, 4, 5].map(i => (
-
-
-                                <span
-
-                                  key={i}
-
-                                  className={
-
-                                    i <= review.rating
-
-                                      ?
-
-                                      "text-yellow-400"
-
-                                      :
-
-                                      "text-slate-300"
-
-                                  }
-
-                                >
-
-                                  ★
-
-                                </span>
-
-                              ))
-
-                            }
-
-
+                            <p className="text-sm text-slate-500">
+                              {new Date(review.createdAt).toLocaleDateString()}
+                            </p>
                           </div>
-
-
                         </div>
 
-
-
-
-                        <p className="mt-4 text-slate-600 leading-7">
-
-                          {review.comment}
-
-                        </p>
-
-
-
+                        <div className="flex">
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <span
+                              key={i}
+                              className={
+                                i <= review.rating
+                                  ? "text-yellow-400"
+                                  : "text-slate-300"
+                              }
+                            >
+                              ★
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
-
-
-                    ))
-
-
-                  }
-
-
-
+                      <p className="mt-4 text-slate-600 leading-7 [overflow-wrap:anywhere]">
+                        {review.comment}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-
-
-
               </section>
 
-              {
-                reviewModal && (
-
-                  <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-center items-center">
-
-
-                    <div className="bg-white rounded-3xl p-7 w-full max-w-lg">
-
-
-                      <h2 className="text-2xl font-bold">
-
-                        Write a Review
-
-                      </h2>
-
-
-
-                      <p className="text-slate-500 mt-2">
-
-                        Share your experience
-
-
-                      </p>
-
-
-
-
-                      <div className="flex gap-2 my-6">
-
-
-                        {
-
-                          [1, 2, 3, 4, 5].map(i => (
-
-
-                            <button
-
-                              key={i}
-
-                              onClick={() => setRating(i)}
-
-                              className={
-
-                                rating >= i
-
-                                  ?
-
-                                  "text-yellow-400"
-
-                                  :
-
-                                  "text-slate-300"
-
-                              }
-
-                            >
-
-                              ★
-
-                            </button>
-
-                          ))
-
-                        }
-
-
-                      </div>
-
-
-
-
-                      <textarea
-
-
-                        rows={5}
-
-
-                        value={comment}
-
-
-                        onChange={(e) =>
-
-                          setComment(
-
-                            e.target.value
-
-                          )
-
-                        }
-
-
-                        placeholder="Describe your experience..."
-
-
-                        className="
-w-full
-border
-rounded-2xl
-p-4
-resize-none
-outline-none
-"
-
-
-                      />
-
-
-
-
-
-                      <div className="flex gap-3 mt-6">
-
-
-                        <button
-
-                          onClick={() => setReviewModal(false)}
-
-                          className="
-flex-1
-py-3
-rounded-xl
-border
-"
-                        >
-
-                          Cancel
-
-
-                        </button>
-
-
-
-                        <button
-
-                          onClick={submitReview}
-
-                          className="
-flex-1
-py-3
-rounded-xl
-bg-slate-900
-text-white
-"
-                        >
-
-                          Submit
-
-
-                        </button>
-
-
-
-                      </div>
-
-
-                    </div>
-
-
-                  </div>
-
-                )
-              }
               {/* SIMILAR */}
-              {similar?.properties
-                ?.length > 0 && (
-                  <section
-                    className="
+              {similar?.properties?.length > 0 && (
+                <section
+                  className="
+                w-full
+                min-w-0
+                max-w-full
+                overflow-hidden
                 bg-white
-                rounded-[32px]
+                rounded-2xl
+                sm:rounded-[32px]
                 border border-slate-200
                 shadow-sm
                 p-5
                 sm:p-6
                 "
-                  >
-                    <SimilarProperties
-                      properties={
-                        similar.properties
-                      }
-                    />
-                  </section>
-                )}
+                >
+                  <SimilarProperties properties={similar.properties} />
+                </section>
+              )}
             </div>
 
             {/* ================= RIGHT SIDEBAR ================= */}
@@ -838,27 +500,100 @@ text-white
               className="
             xl:sticky
             xl:top-24
+            w-full
+            min-w-0
+            max-w-full
             h-fit
             "
             >
               <div
                 className="
+              w-full
+              min-w-0
+              max-w-full
               bg-white
-              rounded-[32px]
+              rounded-2xl
+              sm:rounded-[32px]
               border border-slate-200
               shadow-sm
-              p-5
-              sm:p-6
+              p-4
+              sm:p-5
               "
               >
-                <PropertyAgent
-                  property={property}
-                />
+                <div className="w-full min-w-0 max-w-full [&>*]:min-w-0 [&>*]:max-w-full [overflow-wrap:anywhere]">
+                  <PropertyAgent property={property} />
+                </div>
               </div>
             </aside>
           </div>
         </div>
       </main>
+
+      {reviewModal && (
+        <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex justify-center items-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 w-full min-w-0 max-w-lg max-h-[90dvh] overflow-y-auto">
+            <h2 className="text-2xl font-bold">Write a Review</h2>
+
+            <p className="text-slate-500 mt-2">Share your experience</p>
+
+            <div className="flex gap-2 my-6">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <button
+                  key={i}
+                  onClick={() => setRating(i)}
+                  className={
+                    rating >= i ? "text-yellow-400" : "text-slate-300"
+                  }
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              rows={5}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Describe your experience..."
+              className="
+w-full
+border
+rounded-2xl
+p-4
+resize-none
+outline-none
+"
+            />
+
+            <div className="flex gap-3 mt-6">
+              <button
+                onClick={() => setReviewModal(false)}
+                className="
+flex-1
+py-3
+rounded-xl
+border
+"
+              >
+                Cancel
+              </button>
+
+              <button
+                onClick={submitReview}
+                className="
+flex-1
+py-3
+rounded-xl
+bg-slate-900
+text-white
+"
+              >
+                Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ================= BOTTOM SPACING ================= */}
 
@@ -868,17 +603,13 @@ text-white
 }
 
 function ReviewCard({
-
   name,
 
   rating,
 
-  comment
-
+  comment,
 }) {
-
   return (
-
     <div
       className="
 border
@@ -887,68 +618,22 @@ rounded-2xl
 p-5
 "
     >
-
-      <div className="flex justify-between">
-
-
-        <h4 className="font-semibold">
-
-          {name}
-
-        </h4>
-
+      <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+        <h4 className="font-semibold">{name}</h4>
 
         <div className="flex gap-1">
-
-          {
-
-            [...Array(5)].map((_, i) => (
-
-              <span
-
-                key={i}
-
-                className={
-
-                  i < rating
-
-                    ?
-
-                    "text-yellow-400"
-
-                    :
-
-                    "text-slate-300"
-
-                }
-
-              >
-
-                ★
-
-              </span>
-
-            ))
-
-          }
-
-
+          {[...Array(5)].map((_, i) => (
+            <span
+              key={i}
+              className={i < rating ? "text-yellow-400" : "text-slate-300"}
+            >
+              ★
+            </span>
+          ))}
         </div>
-
       </div>
 
-
-
-      <p className="mt-3 text-slate-600">
-
-        {comment}
-
-      </p>
-
-
+      <p className="mt-3 text-slate-600">{comment}</p>
     </div>
-
-  )
-
-
+  );
 }
