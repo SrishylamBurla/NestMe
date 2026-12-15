@@ -16,7 +16,7 @@ export default function CheckoutContent() {
   const params = useSearchParams();
   const router = useRouter();
 
-  const plan = params.get("plan");
+ const plan = params.get("plan")?.trim().toLowerCase();
 
   const { user, refetch } = useAuth();
 
@@ -159,7 +159,7 @@ useEffect(() => {
   return (
 <>
 
-    <div className="min-h-screen mobile-safe-top bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 text-white flex items-center justify-center px-4">
+    <div className="min-h-screen mobile-safe-top bg-gradient-to-br from-slate-950 via-teal-950 to-slate-950 text-white flex items-center justify-center px-4">
 
       <div className="max-w-md w-full space-y-6">
 
@@ -175,7 +175,7 @@ useEffect(() => {
         <div className="bg-white/5 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 space-y-6 shadow-2xl">
 
           {/* PLAN */}
-          <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 text-center relative overflow-hidden">
+          <div className="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-6 text-center relative overflow-hidden">
 
             {/* Glow */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-xl" />
@@ -218,7 +218,7 @@ useEffect(() => {
               className={`p-4 rounded-xl border
 ${gateway === 'razorpay'
                   ?
-                  'border-indigo-500 bg-indigo-500/20'
+                  'border-teal-500 bg-teal-500/20'
                   :
                   'border-white/10'
                 }
@@ -232,7 +232,7 @@ ${gateway === 'razorpay'
               )}
               className={`p-4 rounded-xl border
 ${gateway === 'stripe' ?
-                  'border-indigo-500 bg-indigo-500/20'
+                  'border-teal-500 bg-teal-500/20'
                   :
                   'border-white/10'
                 }
@@ -262,7 +262,7 @@ ${gateway === 'stripe' ?
           {/* CTA */}
           <button
             onClick={handlePayment}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 font-semibold text-lg hover:scale-[1.02] transition shadow-xl"
+            className="w-full py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold text-lg hover:scale-[1.02] transition shadow-xl"
           >
             {gateway === 'stripe' ? 'Pay with Stripe' : 'Pay with Razorpay'}
           </button>
@@ -294,7 +294,7 @@ ${gateway === 'stripe' ?
 // function Feature({ text }) {
 //   return (
 //     <div className="flex gap-3 items-center">
-//       <div className="h-5 w-5 bg-indigo-500 rounded-full flex items-center justify-center text-xs">
+//       <div className="h-5 w-5 bg-teal-500 rounded-full flex items-center justify-center text-xs">
 //         ✓
 //       </div>
 //       <p className="text-slate-300">{text}</p>

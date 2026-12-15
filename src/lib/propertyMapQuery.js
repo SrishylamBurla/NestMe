@@ -1,3 +1,5 @@
+import { parseLocalities, localityCondition } from "./exploreLocalities.js";
+
 export class MapQueryError extends Error {}
 
 const fail = (message) => { throw new MapQueryError(message); };
@@ -90,6 +92,28 @@ export function buildPropertyMapQuery(params) {
   if (q) conditions.push({ $or: ["title","city","address","state"].map(key => ({
     [key]: { $regex: escapeRegex(q), $options: "i" },
   })) });
+  let localities;
+  try { localities = parseLocalities(params.get("localities")); }
+  catch (error) { fail(error.message); }
+  if (localities.length) conditions.push(localityCondition(localities));
+  const polygonRaw = params.get("polygon");
+  if (polygonRaw) {
+    if (polygonRaw.length > 5000) fail("Polygon is too large");
+    let polygon;
+    try { polygon = JSON.parse(polygonRaw); } catch { fail("Invalid polygon"); }
+    if (!Array.isArray(polygon) || polygon.length < 3 || polygon.length > 60 || polygon.some(p => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite) || Math.abs(p[0]) > 90 || Math.abs(p[1]) > 180)) fail("Invalid polygon points");
+    // Even-odd ray casting using legacy lat/lng fields. Horizontal edges never cross the ray.
+    const crossings = polygon.map((a,i) => {
+      const b = polygon[(i+1)%polygon.length];
+      if (a[0] === b[0]) return 0;
+      return { $cond: [{ $and: [
+        { $ne: [{ $gt: [a[0], "$location.lat"] }, { $gt: [b[0], "$location.lat"] }] },
+        { $lt: ["$location.lng", { $add: [a[1], { $multiply: [{ $subtract: ["$location.lat",a[0]] }, (b[1]-a[1])/(b[0]-a[0])] }] }] }
+      ] }, 1, 0] };
+    });
+    if (Math.max(...polygon.map(p=>p[1])) - Math.min(...polygon.map(p=>p[1])) > 180) fail("Draw a local boundary that does not cross the date line");
+    conditions.push({ $expr: { $cond: [{ $and: [{ $isNumber: "$location.lat" }, { $isNumber: "$location.lng" }] }, { $eq: [{ $mod: [{ $add: crossings },2] },1] }, false] } });
+  }
   if (conditions.length) query.$and = conditions;
 
   const limit = number(params, "limit", 1, 250) ?? 150;

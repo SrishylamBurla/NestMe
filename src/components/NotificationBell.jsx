@@ -1,6 +1,6 @@
 "use client";
 
-import { useGetNotificationsQuery } from "@/store/services/notificationsApi";
+import { useGetNotificationsQuery } from "@/store/services/notificationApi";
 import { Bell } from "lucide-react";
 
 export default function NotificationBell() {

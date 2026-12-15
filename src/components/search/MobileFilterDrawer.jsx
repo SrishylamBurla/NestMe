@@ -21,7 +21,7 @@ export default function MobileFilterDrawer({
 
         <button
           onClick={onClose}
-          className="w-full h-12 mt-6 bg-black text-white rounded-xl font-bold"
+          className="w-full h-12 mt-6 bg-teal-700 text-white rounded-xl font-bold"
         >
           Apply Filters
         </button>

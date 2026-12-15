@@ -113,7 +113,7 @@ export default function AgentContactForm({ propertyId: propId }) {
 
       <button
         disabled={isLoading}
-        className="w-full h-11 rounded-xl bg-[#0e2d30] text-white font-bold hover:opacity-90 disabled:opacity-60"
+        className="w-full h-11 rounded-xl bg-[#104348] text-white font-bold hover:opacity-90 disabled:opacity-60"
       >
         {isLoading ? "Sending..." : "Send Message"}
       </button>

@@ -51,7 +51,7 @@ export default function PropertiesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-indigo-100 mobile-safe-top">
+    <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-teal-100 mobile-safe-top">
       <div className="max-w-7xl mx-auto px-2 md:px-4 pt-4 pb-10 space-y-6">
         {/* HEADER */}
         <div className="space-y-6">

@@ -1,3 +1,5 @@
+import { canEditMedia } from "@/lib/propertyDetails";
+import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { NextResponse } from "next/server";
 import Property from "@/models/Property";
 import connectDB from "@/lib/db";
@@ -27,11 +29,7 @@ export async function GET(req, context) {
       );
     }
 
-    const property = await Property.findByIdAndUpdate(
-      id,
-      { $inc: { viewsCount: 1 } },
-      { returnDocument: "after" },
-    )
+    const property = await Property.findById(id)
       .populate({
         path: "agent",
         populate: {
@@ -50,11 +48,17 @@ export async function GET(req, context) {
       );
     }
 
+    const viewer=await getAuthUser(req);
+    if(property.approvalStatus!=="approved"&&!canEditMedia(property,viewer))return NextResponse.json({message:"Property not found"},{status:404});
+    if(property.approvalStatus==="approved"&&!canEditMedia(property,viewer)){
+      await Property.updateOne({_id:id,approvalStatus:"approved"},{$inc:{viewsCount:1}},{timestamps:false});
+      property.viewsCount=(property.viewsCount||0)+1;
+    }
     /* ---------------- CHECK IF SAVED ---------------- */
     let isSaved = false;
 
     const cookieStore = await cookies(); // ✅ FIXED
-    const token = cookieStore.get("token")?.value;
+    const token = viewer ? (cookieStore.get("token")?.value || req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]) : null;
 
     if (token) {
       try {
@@ -73,6 +77,13 @@ export async function GET(req, context) {
 
     const propertyData = property.toObject();
     propertyData.isSaved = isSaved;
+    if (property.approvalStatus !== "approved" && (property.floorPlanUrl || property.videoTourUrl || property.virtualTourUrl)) {
+      if (!canEditMedia(property, viewer)) {
+        delete propertyData.floorPlanUrl;
+        delete propertyData.videoTourUrl;
+        delete propertyData.virtualTourUrl;
+      }
+    }
 
     return NextResponse.json(propertyData);
   } catch (error) {
@@ -85,7 +96,7 @@ export async function PUT(req, context) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -102,6 +113,15 @@ export async function PUT(req, context) {
     // ==============================
 
     const formData = await req.formData();
+    const access = user.role === "admin" ? { _id: id } : user.role === "agent" && user.agentProfileId ? { _id: id, $or: [{ agent: user.agentProfileId }, { owner: user._id }] } : { _id: id, owner: user._id };
+    const property = await Property.findOne(access);
+    if (!property) return NextResponse.json({ message: "Property not found" }, { status: 404 });
+    const location = normalizeLocation(
+      formData.has("lat") ? formData.get("lat") : property.location?.lat,
+      formData.has("lng") ? formData.get("lng") : property.location?.lng
+    );
+    const price = normalizePrice(formData.has("priceLabel") ? formData.get("priceLabel") : property.priceLabel, formData.has("priceValue") ? formData.get("priceValue") : property.priceValue);
+
 
     // ==============================
     // 🖼 HANDLE IMAGES
@@ -109,6 +129,12 @@ export async function PUT(req, context) {
 
     const imageFiles = formData.getAll("images");
 
+    if (imageFiles.length > 6) return NextResponse.json({message:"Maximum 6 images allowed"}, {status:400});
+    for (const image of imageFiles) {
+      if (typeof image !== "string" && (!image.type?.startsWith("image/") || image.size > 5*1024*1024)) {
+        return NextResponse.json({message:"Use images smaller than 5 MB"}, {status:400});
+      }
+    }
     let uploadedImages = [];
 
     for (const item of imageFiles) {
@@ -121,7 +147,8 @@ export async function PUT(req, context) {
           const parsed = JSON.parse(item);
 
           if (parsed?.url) {
-            uploadedImages.push(parsed);
+            const existing = property.images.find(img => img.url === parsed.url);
+            if (existing) uploadedImages.push(existing);
           }
 
           continue;
@@ -184,9 +211,7 @@ export async function PUT(req, context) {
         formData.get("listingStatus") || "available"
       ).toLowerCase(),
 
-      priceLabel: formData.get("priceLabel"),
-
-      priceValue: Number(formData.get("priceValue")),
+      ...price,
 
       pricePerSqFt: formData.get("pricePerSqFt"),
 
@@ -208,68 +233,15 @@ export async function PUT(req, context) {
 
       amenities: formData.getAll("amenities[]"),
 
-      location: {
-        lat: Number(formData.get("lat")),
-
-        lng: Number(formData.get("lng")),
-      },
+      location,
 
       // ✅ IMPORTANT
-      images: uploadedImages,
+      images: formData.has("images") ? uploadedImages : property.images,
     };
 
-    // ==============================
-    // 🔐 FIND PROPERTY
-    // ==============================
-
-    let property;
-
-    // ADMIN
-    if (user.role === "admin") {
-      property = await Property.findById(id);
-    }
-
-    // AGENT
-    else if (user.role === "agent") {
-      property = await Property.findOne({
-        _id: id,
-
-        $or: [
-          {
-            agent: user.agentProfileId,
-          },
-
-          {
-            owner: user._id,
-          },
-        ],
-      });
-
+    if (user.role !== "admin") {
       body.approvalStatus = "pending";
-
       body.rejectionReason = "";
-    }
-
-    // USER
-    else {
-      property = await Property.findOne({
-        _id: id,
-
-        owner: user._id,
-      });
-
-      body.approvalStatus = "pending";
-
-      body.rejectionReason = "";
-    }
-
-    if (!property) {
-      return NextResponse.json(
-        {
-          message: "Property not found",
-        },
-        { status: 404 },
-      );
     }
 
     // ==============================
@@ -285,6 +257,7 @@ export async function PUT(req, context) {
       property,
     });
   } catch (error) {
+    if (error instanceof PropertyInputError || error.name === "ValidationError") return NextResponse.json({ message: error.message }, { status: 400 });
     console.error("UPDATE ERROR:", error);
 
     return NextResponse.json(
@@ -302,7 +275,7 @@ export async function DELETE(req, context) {
 
     const { id } = await context.params;
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
     if (!user) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }

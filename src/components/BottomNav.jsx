@@ -52,16 +52,16 @@ export default function BottomNav() {
               className={`w-12 h-12 flex items-center justify-center rounded-full transition
                 ${
                   primary
-                    ? "bg-black text-white -mt-6 shadow-lg"
+                    ? "bg-teal-600 text-white -mt-6 shadow-lg"
                     : active
-                    ? "bg-gray-100"
+                    ? "bg-teal-100"
                     : "hover:bg-gray-100"
                 }
               `}
             >
               <span
                 className={`material-symbols-outlined ${
-                  primary ? "text-white" : "text-gray-700"
+                  primary ? "text-white" : active ? "text-teal-800" : "text-gray-700"
                 }`}
               >
                 {icon}

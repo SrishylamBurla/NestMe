@@ -1,0 +1,20 @@
+import AlertProfile from "@/models/AlertProfile";
+import SavedProperty from "@/models/SavedProperty";
+import Property from "@/models/Property";
+import { authenticated,response,jsonBody } from "@/lib/savedSearchApi";
+import { ensureAlertProfile } from "@/lib/propertyAlerts";
+import { SearchInputError,MAX_TRACKED,snapshot } from "@/lib/savedSearchCriteria";
+export const dynamic="force-dynamic";
+const safe=p=>({favoriteAlerts:!!p?.favoriteAlerts,favoriteStatus:p?.favoriteStatus||"ready",lastCheckedAt:p?.lastCheckedAt||null});
+export const GET=authenticated(async(req,ctx,user)=>response(safe(await AlertProfile.findOne({user:user._id}).lean())));
+export const PATCH=authenticated(async(req,ctx,user)=>{
+  const body=await jsonBody(req);
+  if(typeof body.favoriteAlerts!=="boolean") throw new SearchInputError("favoriteAlerts must be a boolean");
+  const profile=await ensureAlertProfile(user._id);
+  if(profile.favoriteAlerts===body.favoriteAlerts) return response(safe(profile));
+  const favorites=body.favoriteAlerts?await SavedProperty.find({user:user._id}).select("property").limit(MAX_TRACKED+1).lean():[];
+  const broad=favorites.length>MAX_TRACKED;
+  const properties=body.favoriteAlerts&&!broad?await Property.find({_id:{$in:favorites.map(f=>f.property)},approvalStatus:"approved",listingStatus:"available"}).select("_id priceValue priceLabel listingType updatedAt").lean().maxTimeMS(3000):[];
+  const updated=await AlertProfile.findOneAndUpdate({_id:profile._id,revision:profile.revision},{$set:{favoriteAlerts:body.favoriteAlerts,favoriteInitialized:body.favoriteAlerts&&!broad,favoriteSnapshot:snapshot(properties),favoriteStatus:broad?"too-broad":"ready",nextCheckAt:new Date()},$inc:{revision:1}},{new:true});
+  return updated?response(safe(updated)):response({message:"Settings changed. Try again."},409);
+});

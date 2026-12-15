@@ -65,7 +65,7 @@ export default function NotificationPanel({
             {unreadCount > 0 && (
               <button
                 onClick={markAllRead}
-                className="text-xs text-indigo-600"
+                className="text-xs text-teal-600"
               >
                 Mark all
               </button>
@@ -97,7 +97,7 @@ export default function NotificationPanel({
                         className={`p-4 rounded-xl cursor-pointer transition
                         ${
                           !n.isRead
-                            ? "bg-indigo-50"
+                            ? "bg-teal-50"
                             : "bg-gray-50"
                         }`}
                       >

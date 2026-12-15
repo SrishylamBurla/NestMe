@@ -5,7 +5,7 @@ import PropertyResultCard from "./PropertyResultCard";
 
 export default function SearchOverlay({ onClose, properties = [] }) {
   return (
-    <div className="fixed inset-0 z-50 bg-[#f6f7f8] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-[#f6f8fb] overflow-y-auto">
       {/* HEADER */}
       <SearchResultsHeader onClose={onClose} />
 

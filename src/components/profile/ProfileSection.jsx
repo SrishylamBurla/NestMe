@@ -19,7 +19,7 @@
 //             ${
 //               danger
 //                 ? "bg-red-900/40 text-red-400"
-//                 : "bg-slate-700 text-indigo-400"
+//                 : "bg-slate-700 text-teal-400"
 //             }
 //           `}
 //         >
@@ -151,7 +151,7 @@ function Row({ icon, title, link }) {
       className="w-full flex items-center justify-between p-4 hover:bg-slate-700 transition"
     >
       <div className="flex items-center gap-4">
-        <div className="h-10 w-10 rounded-full bg-slate-700 flex items-center justify-center text-indigo-400">
+        <div className="h-10 w-10 rounded-full bg-slate-700 flex items-center justify-center text-teal-400">
           <span className="material-symbols-outlined">
             {icon}
           </span>

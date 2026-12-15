@@ -17,7 +17,7 @@ export const FavoriteButton = () => {
       </span>
 
       {count > 0 && (
-        <span className="absolute -top-1 -right-1 bg-pink-500 text-white text-xs px-1.5 rounded-full">
+        <span className="absolute -top-1 -right-1 bg-teal-500 text-white text-xs px-1.5 rounded-full">
           {count}
         </span>
       )}

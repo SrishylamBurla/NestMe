@@ -8,12 +8,12 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import Subscription from "@/models/Subscription";
 
-export async function GET() {
+export async function GET(req) {
   try {
     await connectDB();
 
     const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
+    const token = cookieStore.get("token")?.value || req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
 
     // 🔥 consistent response
     if (!token) {
@@ -30,7 +30,7 @@ export async function GET() {
 
     const user = await User.findById(decoded.id);
 
-    if (!user) {
+    if (!user || (user.accountStatus && user.accountStatus!=="active")) {
       return NextResponse.json({ user: null });
     }
 
@@ -62,7 +62,7 @@ export async function GET() {
     const userData = user.toObject();
 
     // Never send the password to the frontend
-    delete userData.password;
+    for (const key of ["password","resetToken","resetTokenExpiry","resetOTP","resetOTPExpiry","emailVerificationOTP","emailVerificationExpiry","phoneOTP","phoneOTPExpiry","fcmTokens","pushTokens"]) delete userData[key];
 
     // Tell the frontend whether the user has a password
     userData.hasPassword = !!user.password;

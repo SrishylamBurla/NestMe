@@ -39,7 +39,7 @@ export default function UserPublicProfilePage() {
   }
 
   return (
-    <div className="bg-[#F2F4F3] min-h-screen pb-24">
+    <div className="bg-[#f6f8fb] min-h-screen pb-24">
       <UserHero user={user} />
 
       <div className="max-w-6xl mx-auto px-4 space-y-10 mt-6">

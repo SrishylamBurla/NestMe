@@ -15,12 +15,12 @@ export async function GET(req) {
     const [properties, total] = await Promise.all([
       Property.find(query)
         .select("_id title listingType propertyType priceLabel priceValue city state address location beds baths areaSqFt furnishing images.url")
-        .slice("images", 1)
+        
         .sort(sort).limit(limit).lean().maxTimeMS(8000),
       Property.countDocuments(query).maxTimeMS(8000),
     ]);
     return NextResponse.json({
-      properties, total, returned: properties.length,
+      properties: properties.map(p => ({ ...p, images: Array.isArray(p.images) ? p.images.slice(0, 1) : [] })), total, returned: properties.length,
       truncated: total > properties.length, bounds,
     }, { headers });
   } catch (error) {

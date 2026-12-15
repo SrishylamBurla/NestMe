@@ -1,639 +1,92 @@
 "use client";
-import { useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useRef } from "react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
 import { skipToken } from "@reduxjs/toolkit/query";
 import toast from "react-hot-toast";
-
-import {
-  useGetPropertyByIdQuery,
-  useGetSimilarPropertiesQuery,
-  useGetReviewsQuery,
-  useAddReviewMutation,
-} from "@/store/services/PropertiesApi";
-
+import { useGetPropertyByIdQuery, useGetSimilarPropertiesQuery, useGetReviewsQuery, useAddReviewMutation } from "@/store/services/PropertiesApi";
 import { useToggleSavePropertyMutation } from "@/store/services/savedApi";
-
-import PropertyHero from "@/components/PropertyHero";
-import PropertyOverview from "@/components/PropertyOverview";
+import { useAuth } from "@/hooks/useAuth";
+import PropertyGallery from "@/components/details/PropertyGallery";
+import MortgageCalculator from "@/components/details/MortgageCalculator";
+import PropertyMedia from "@/components/details/PropertyMedia";
+import VisitRequest from "@/components/details/VisitRequest";
+import CompareButton from "@/components/discovery/CompareButton";
 import PropertyAmenities from "@/components/PropertyAmenities";
 import PropertyLocation from "@/components/PropertyLocation";
 import PropertyAgent from "@/components/PropertyAgent";
 import SimilarProperties from "@/components/SimilarProperties";
-import { ChevronLeft, Share } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { canEditMedia, ratingSummary } from "@/lib/propertyDetails";
+import { isValidLocation, parsePriceLabel } from "@/lib/propertyValidation";
 
-export default function PropertyDetailsPage() {
-  const { id } = useParams();
-  const router = useRouter();
+const card="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 scroll-mt-24";
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+const text=value=>String(value||"").replaceAll("_"," ");
+const icon=(name)=><span aria-hidden="true" className="material-symbols-outlined text-[20px] text-teal-800">{name}</span>;
 
-  const [toggleSaved] = useToggleSavePropertyMutation();
-  // const [isSaved, setIsSaved] = useState(false);
-
-  const [reviewModal, setReviewModal] = useState(false);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-
-  const [addReview] = useAddReviewMutation();
-  const { data: property, isLoading, isError } = useGetPropertyByIdQuery(id);
-
-  const { data: similar } = useGetSimilarPropertiesQuery(
-    property ? { city: property.city, excludeId: property._id } : skipToken,
-  );
-
-  const { data: PropertyReviews } = useGetReviewsQuery(
-    property ? property._id : skipToken,
-  );
-
-  const reviews = PropertyReviews?.reviews || [];
-
-  const { user } = useAuth();
-
-  const alreadyReviewed = reviews.some(
-    (review) => review.user._id === user?._id,
-  );
-
-  const submitReview = async () => {
-    try {
-      await addReview({
-        id: property._id,
-        body: {
-          rating,
-          comment,
-        },
-      }).unwrap();
-      toast.success("Review Added");
-      setComment("");
-      setRating(5);
-      setReviewModal(false);
-    } catch {
-      toast.error("Failed to submit review");
-    }
-  };
-  const isSaved = property?.isSaved;
-  const handleFavorite = async () => {
-    try {
-      await toggleSaved(property._id).unwrap();
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const handleShare = async () => {
-    const shareUrl = `${window.location.origin}/properties/${property._id}`;
-
-    if (navigator.share) {
-      await navigator.share({
-        title: property.title,
-        text: "Check out this property",
-        url: shareUrl,
-      });
-    } else {
-      await navigator.clipboard.writeText(shareUrl);
-      alert("Link copied to clipboard");
-    }
-  };
-
-  const averageRating = reviews.length
-    ? (
-        reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
-      ).toFixed(1)
-    : 0;
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
-        Loading property…
+export default function PropertyDetailsPage(){
+  const {id}=useParams();
+  const {user}=useAuth();
+  const {data:property,isLoading,isError,refetch}=useGetPropertyByIdQuery(id||skipToken);
+  const {data:similar}=useGetSimilarPropertiesQuery(property?{city:property.city,exclude:property._id}:skipToken);
+  const {data:reviewData,refetch:refreshReviews}=useGetReviewsQuery(property?property._id:skipToken);
+  const [toggleSaved,{isLoading:saving}]=useToggleSavePropertyMutation();
+  const [addReview,{isLoading:reviewing}]=useAddReviewMutation();
+  const [rating,setRating]=useState(5);
+  const [comment,setComment]=useState("");
+  const dialog=useRef(null);
+  const reviews=reviewData?.reviews||[];
+  const summary=ratingSummary(reviews);
+  const alreadyReviewed=!!user && reviews.some(r=>String(r.user?._id||"")===String(user._id));
+  const owner=!!user && String(property?.owner?._id||property?.owner||"")===String(user._id);
+  const favorite=async()=>{if(!user)return toast.error("Please sign in to save properties");try{await toggleSaved(property._id).unwrap();}catch{toast.error("Unable to update saved property");}};
+  const share=async()=>{const url=`${window.location.origin}/properties/${property._id}`;try{if(navigator.share)await navigator.share({title:property.title,url});else{await navigator.clipboard.writeText(url);toast.success("Link copied");}}catch(e){if(e.name!=="AbortError")toast.error("Unable to share this property");}};
+  const submitReview=async e=>{e.preventDefault();try{await addReview({id:property._id,body:{rating,comment:comment.trim()}}).unwrap();await refreshReviews();dialog.current?.close();setComment("");setRating(5);toast.success("Review added");}catch(err){toast.error(err?.data?.message||"Unable to submit review");}};
+  if(isLoading)return <div className="min-h-screen bg-slate-50 p-5"><div className="mx-auto max-w-7xl animate-pulse space-y-4"><div className="h-12 w-1/2 rounded-xl bg-slate-200"/><div className="h-80 rounded-2xl bg-slate-200"/><div className="h-32 rounded-2xl bg-slate-200"/></div></div>;
+  if(isError||!property)return <main className="grid min-h-[65vh] place-items-center p-5"><div className="text-center"><h1 className="text-xl font-bold">Unable to load property</h1><button onClick={refetch} className="mt-3 rounded-lg border px-4 py-2">Try again</button><Link href="/explore" className="ml-3 text-teal-700">Explore properties</Link></div></main>;
+  const price=Number(property.priceValue);
+  const parsed=parsePriceLabel(property.priceLabel);
+  const priceConsistent=Number.isFinite(price)&&price>0&&(parsed===null||Math.abs(parsed-price)<0.01);
+  const isSale=property.listingType==="sale";
+  const mediaEditable=canEditMedia(property,user);
+  const available=property.listingStatus==="available"&&property.approvalStatus==="approved";
+  const locationValid=isValidLocation(property.location);
+  const address=[property.address,property.city,property.state].filter(Boolean).join(", ");
+  const priceDisplay=property.priceLabel?`₹ ${String(property.priceLabel).replace(/^₹\s*/,"")}`:priceConsistent?money(price):"Price on request";
+  const similarItems=(similar?.properties||[]).filter(p=>p._id!==property._id);
+  return <div className="min-h-screen w-full min-w-0 bg-slate-50 text-slate-900">
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 pb-36 sm:px-6 lg:pb-12">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/explore" className="text-sm font-semibold text-teal-800">← Explore properties</Link>
+        <div className="flex flex-wrap items-center gap-2"><CompareButton id={property._id}/><button disabled={saving} aria-pressed={!!property.isSaved} onClick={favorite} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium">{property.isSaved?"♥ Saved":"♡ Save"}</button><button onClick={share} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium">Share ↗</button></div>
       </div>
-    );
-  }
-
-  if (isError || !property) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
-        Property not found
+      <PropertyGallery key={property._id} property={property}/>
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <section id="overview" className={card}>
+            <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1">
+              <div className="flex flex-wrap gap-2 text-xs font-medium"><span className="rounded-full bg-teal-50 px-3 py-1 text-teal-800">{isSale?"For sale":property.listingType==="rent"?"For rent":"For lease"}</span><span className="rounded-full bg-slate-100 px-3 py-1 capitalize">{text(property.listingStatus)||"Status unknown"}</span></div>
+              <h1 className="mt-3 break-words text-2xl font-bold sm:text-3xl">{property.title}</h1><p className="mt-1 break-words text-sm text-slate-500">{address}</p>
+            </div><div className="min-w-0 max-w-full"><p className="text-xs text-slate-500">Listing price</p><p className="break-words text-2xl font-bold text-teal-800">{priceDisplay}</p>{!priceConsistent&&<p className="text-xs text-amber-700">Confirm pricing with listing owner.</p>}</div></div>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[["bed","Bedrooms",property.beds??"—"],["bathtub","Bathrooms",property.baths??"—"],["square_foot","Area",property.areaSqFt?`${property.areaSqFt} sqft`:"—"],["apartment","Type",text(property.propertyType)||"—"]].map(([symbol,label,value])=><div key={label} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">{icon(symbol)}<p className="mt-1 break-words text-base font-semibold capitalize">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}</div>
+            <nav aria-label="Property sections" className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">{[["description","About"],["location","Location"],["reviews","Reviews"],...(isSale&&priceConsistent?[["finance","Loan estimate"]]:[]),...(mediaEditable||property.floorPlanUrl||property.videoTourUrl||property.virtualTourUrl?[["media","Tours"]]:[])].map(([key,label])=><a key={key} href={`#${key}`} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold">{label}</a>)}</nav>
+          </section>
+          <section id="description" className={card}><h2 className="text-xl font-bold">About this property</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{property.description||"No description provided."}</p><dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm">{[["Furnishing",({none:"Unfurnished",semi:"Semi-furnished",full:"Fully furnished"})[property.furnishing]||"Not specified"],["Facing",property.facing||"Not specified"],["Price per sqft",property.pricePerSqFt?`₹ ${property.pricePerSqFt}`:"Not specified"],["Listing type",text(property.listingType)]].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-slate-500">{label}</dt><dd className="break-words font-semibold capitalize">{value}</dd></div>)}</dl></section>
+          {!!property.amenities?.length&&<section className={card}><PropertyAmenities amenities={property.amenities}/></section>}
+          <PropertyMedia key={property._id} property={property} editable={mediaEditable} onSaved={refetch}/>
+          <section id="location" className={card}><PropertyLocation location={property.location}/>{locationValid&&<div className="mt-3"><h3 className="font-semibold">Explore nearby</h3><Link href={`/locality-insights?${new URLSearchParams({city:property.city||"",state:property.state||"",locality:property.address||""})}`} className="text-sm font-semibold text-teal-800">View city listing insights →</Link><p className="mt-1 text-xs text-slate-500">Open Google Maps to look up nearby services. Distances and availability are not verified by NestMe.</p><div className="mt-2 flex flex-wrap gap-2">{["Schools","Hospitals","Metro stations","Supermarkets","Parks"].map(label=><a key={label} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label+" near "+property.location.lat+","+property.location.lng)}`} target="_blank" rel="noopener noreferrer" className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-teal-800">{label} ↗</a>)}</div><a href={`https://www.google.com/maps/dir/?api=1&destination=${property.location.lat},${property.location.lng}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-teal-800">Get directions ↗</a></div>}</section>
+          {isSale&&priceConsistent&&<MortgageCalculator price={price}/>}
+          <section id="reviews" className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-xl font-bold">Reviews & ratings</h2><button disabled={alreadyReviewed||owner} onClick={()=>user?dialog.current?.showModal():toast.error("Please sign in to review")} className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-50">{owner?"Your listing":alreadyReviewed?"Already reviewed":"Write review"}</button></div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2"><div><p className="text-3xl font-bold">{summary.count?summary.average.toFixed(1):"—"}</p><p className="text-sm text-slate-500">{summary.count} ratings</p></div><div className="space-y-2">{summary.bars.map(b=><div key={b.star} className="flex items-center gap-2 text-xs"><span>{b.star} ★</span><div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber-400" style={{width:`${b.percent}%`}}/></div><span className="w-5 text-right">{b.count}</span></div>)}</div></div>
+            <div className="mt-4 divide-y divide-slate-100">{reviews.map(r=><article key={r._id} className="py-3"><div className="flex flex-wrap items-center justify-between gap-2"><p className="break-words font-semibold">{r.user?.name||"NestMe user"}</p><span className="text-sm text-amber-600">{r.rating} / 5 ★</span></div><p className="text-xs text-slate-500">{r.createdAt?new Date(r.createdAt).toLocaleDateString("en-IN"):""}</p><p className="mt-2 break-words text-sm text-slate-600">{r.comment}</p></article>)}{!reviews.length&&<p className="py-3 text-sm text-slate-500">No reviews yet.</p>}</div>
+          </section>
+          {similarItems.length>0&&<section className={`${card} overflow-hidden`}><SimilarProperties properties={similarItems}/></section>}
+        </div>
+        <aside id="contact" className="min-w-0 scroll-mt-24 lg:sticky lg:top-4"><div className={`${card} space-y-4`}>{available?<><PropertyAgent property={property}/>{!owner&&<VisitRequest key={property._id} property={property} user={user}/>}</>:<p className="text-sm text-slate-500">This listing is not currently available for enquiries.</p>}</div></aside>
       </div>
-    );
-  }
-  return (
-    <div className="min-h-screen w-full min-w-0 max-w-full bg-[#f6f8fc] overflow-x-clip">
-      {/* ================= HERO SECTION ================= */}
-
-      <section className="relative w-full min-w-0 max-w-full">
-        {/* HERO */}
-        <div className="w-full min-w-0 max-w-full overflow-hidden [&>*]:min-w-0 [&>*]:max-w-full">
-          <PropertyHero property={property} images={property.images} />
-        </div>
-
-        {/* DARK TOP OVERLAY */}
-        <div
-          className="
-        absolute
-        inset-0
-        bg-gradient-to-b
-        from-black/30
-        via-transparent
-        to-transparent
-        z-20
-        pointer-events-none
-        "
-        />
-
-        {/* ================= TOP NAV ================= */}
-
-        <div
-          className="
-        fixed
-        top-2
-        inset-x-0
-        w-full
-        max-w-full
-        z-[100]
-        "
-        >
-          <div
-            className="
-          flex
-          items-center
-          justify-between
-          px-4
-          sm:px-6
-          lg:px-10
-          mobile-safe-top
-          "
-          >
-            {/* LEFT */}
-            <button
-              onClick={() => router.back()}
-              className="
-            w-11 h-11
-            rounded-full
-            bg-white/80
-            backdrop-blur-2xl
-            shadow-[0_10px_30px_rgba(0,0,0,0.15)]
-            border border-white/40
-            flex items-center justify-center
-            hover:scale-105
-            active:scale-95
-            transition-all
-            duration-300
-            "
-            >
-              <ChevronLeft className="w-5 h-5 text-slate-900" />
-            </button>
-
-            {/* RIGHT */}
-            <div className="flex items-center gap-3">
-              {/* FAVORITE */}
-              <button
-                onClick={handleFavorite}
-                className="
-              w-11 h-11
-              rounded-full
-              bg-white/80
-              backdrop-blur-2xl
-              shadow-[0_10px_30px_rgba(0,0,0,0.15)]
-              border border-white/40
-              flex items-center justify-center
-              hover:scale-105
-              active:scale-95
-              transition-all
-              duration-300
-              "
-              >
-                <span
-                  className={`
-                material-symbols-outlined
-                transition-all
-                duration-300
-                ${isSaved ? "text-red-500 scale-110" : "text-slate-900"}
-                `}
-                  style={{
-                    fontVariationSettings: isSaved ? "'FILL' 1" : "'FILL' 0",
-                  }}
-                >
-                  favorite
-                </span>
-              </button>
-              {/* SHARE */}
-              <button
-                onClick={handleShare}
-                className="
-              w-11 h-11
-              rounded-full
-              bg-white/80
-              backdrop-blur-2xl
-              shadow-[0_10px_30px_rgba(0,0,0,0.15)]
-              border border-white/40
-              flex items-center justify-center
-              hover:scale-105
-              active:scale-95
-              transition-all
-              duration-300
-              "
-              >
-                <Share className="w-5 h-5 text-slate-900" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= MAIN CONTENT ================= */}
-
-      <main
-        className="
-      relative
-      z-40
-      w-full
-      min-w-0
-      max-w-full
-      -mt-12
-      sm:-mt-20
-      lg:-mt-24
-      "
-      >
-        <div
-          className="
-        box-border
-        w-full
-        min-w-0
-        max-w-7xl
-        mx-auto
-        px-3
-        sm:px-5
-        lg:px-6
-        xl:px-8
-        "
-        >
-          {/* ================= GRID ================= */}
-
-          <div
-            className="
-          grid
-          grid-cols-1
-          xl:grid-cols-[minmax(0,1fr)_340px]
-          w-full
-          min-w-0
-          items-start
-          gap-4
-          lg:gap-6
-          "
-          >
-            {/* ================= LEFT CONTENT ================= */}
-
-            <div className="w-full min-w-0 max-w-full space-y-4 lg:space-y-6 [&>section]:min-w-0 [&>section]:max-w-full [&>section>*]:min-w-0 [&>section>*]:max-w-full">
-              {/* OVERVIEW */}
-              <section
-                className="
-              w-full
-              min-w-0
-              max-w-full
-              rounded-2xl
-              sm:rounded-[32px]
-              overflow-hidden
-              "
-              >
-                <PropertyOverview property={property} />
-              </section>
-
-              {/* AMENITIES */}
-              <section
-                className="
-              w-full
-              min-w-0
-              max-w-full
-              bg-white
-              rounded-2xl
-              sm:rounded-[32px]
-              border border-slate-200
-              shadow-sm
-              p-4
-              sm:p-5
-              lg:p-6
-              "
-              >
-                <PropertyAmenities amenities={property.amenities} />
-              </section>
-
-              {/* LOCATION */}
-              <section
-                className="
-              w-full
-              min-w-0
-              max-w-full
-              bg-white
-              rounded-2xl
-              sm:rounded-[32px]
-              border border-slate-200
-              shadow-sm
-              overflow-hidden
-              "
-              >
-                <PropertyLocation location={property.location} />
-              </section>
-
-              {/* ABOUT PROPERTY */}
-              <section className="w-full min-w-0 max-w-full bg-white rounded-2xl sm:rounded-[32px] border border-slate-200 shadow-sm p-4 sm:p-5 lg:p-6">
-                <h2 className="text-2xl font-bold mb-5">About this property</h2>
-                <p className="text-slate-600 leading-7 [overflow-wrap:anywhere]">
-                  {property.description}
-                </p>
-              </section>
-
-              <section className="w-full min-w-0 max-w-full bg-white rounded-2xl sm:rounded-[32px] border border-slate-200 shadow-sm p-4 sm:p-5 lg:p-6">
-                {/* Header */}
-
-                <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between mb-6">
-                  <div>
-                    <h2 className="text-2xl font-bold">Reviews & Ratings</h2>
-
-                    <p className="text-slate-500 mt-1">
-                      See what buyers and tenants think
-                    </p>
-                  </div>
-
-                  <button
-                    disabled={alreadyReviewed}
-                    onClick={() => setReviewModal(true)}
-                    className={`
-        w-full sm:w-auto shrink-0 px-4 py-3 rounded-xl font-medium transition
-        ${
-          alreadyReviewed
-            ? "bg-slate-200 text-slate-500 cursor-not-allowed"
-            : "bg-slate-900 text-white hover:bg-black"
-        }
-    `}
-                  >
-                    {alreadyReviewed ? "Already Reviewed" : "Write Review"}
-                  </button>
-                </div>
-
-                {/* Rating Summary */}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6 min-w-0">
-                  <div>
-                    <h1 className="text-6xl font-bold">{averageRating || 0}</h1>
-
-                    <div className="flex mt-2">
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <span key={i} className="text-yellow-400 text-xl">
-                          ★
-                        </span>
-                      ))}
-                    </div>
-
-                    <p className="text-slate-500 mt-2">
-                      {reviews.length} reviews
-                    </p>
-                  </div>
-
-                  <div>
-                    {[5, 4, 3, 2, 1].map((star) => (
-                      <div key={star} className="flex items-center gap-3 mb-2">
-                        <span>{star}★</span>
-
-                        <div className="flex-1 min-w-0 bg-slate-100 rounded-full h-2">
-                          <div
-                            className="bg-yellow-400 h-2 rounded-full"
-                            style={{
-                              width: "60%",
-                            }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Reviews */}
-
-                <div className="space-y-5">
-                  {reviews.map((review) => (
-                    <div
-                      key={review._id}
-                      className="
-border
-border-slate-200
-rounded-3xl
-p-5
-"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
-                        <div className="flex min-w-0 gap-3">
-                          <div
-                            className="
-w-12
-h-12
-shrink-0
-rounded-full
-bg-indigo-100
-text-indigo-700
-font-semibold
-flex
-items-center
-justify-center
-"
-                          >
-                            {review.user?.name?.charAt(0)}
-                          </div>
-
-                          <div className="min-w-0">
-                            <h3 className="font-semibold [overflow-wrap:anywhere]">
-                              {review.user?.name}
-                            </h3>
-
-                            <p className="text-sm text-slate-500">
-                              {new Date(review.createdAt).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex">
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <span
-                              key={i}
-                              className={
-                                i <= review.rating
-                                  ? "text-yellow-400"
-                                  : "text-slate-300"
-                              }
-                            >
-                              ★
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-
-                      <p className="mt-4 text-slate-600 leading-7 [overflow-wrap:anywhere]">
-                        {review.comment}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* SIMILAR */}
-              {similar?.properties?.length > 0 && (
-                <section
-                  className="
-                w-full
-                min-w-0
-                max-w-full
-                overflow-hidden
-                bg-white
-                rounded-2xl
-                sm:rounded-[32px]
-                border border-slate-200
-                shadow-sm
-                p-5
-                sm:p-6
-                "
-                >
-                  <SimilarProperties properties={similar.properties} />
-                </section>
-              )}
-            </div>
-
-            {/* ================= RIGHT SIDEBAR ================= */}
-
-            <aside
-              className="
-            xl:sticky
-            xl:top-24
-            w-full
-            min-w-0
-            max-w-full
-            h-fit
-            "
-            >
-              <div
-                className="
-              w-full
-              min-w-0
-              max-w-full
-              bg-white
-              rounded-2xl
-              sm:rounded-[32px]
-              border border-slate-200
-              shadow-sm
-              p-4
-              sm:p-5
-              "
-              >
-                <div className="w-full min-w-0 max-w-full [&>*]:min-w-0 [&>*]:max-w-full [overflow-wrap:anywhere]">
-                  <PropertyAgent property={property} />
-                </div>
-              </div>
-            </aside>
-          </div>
-        </div>
-      </main>
-
-      {reviewModal && (
-        <div className="fixed inset-0 z-[110] bg-black/50 backdrop-blur-sm flex justify-center items-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 w-full min-w-0 max-w-lg max-h-[90dvh] overflow-y-auto">
-            <h2 className="text-2xl font-bold">Write a Review</h2>
-
-            <p className="text-slate-500 mt-2">Share your experience</p>
-
-            <div className="flex gap-2 my-6">
-              {[1, 2, 3, 4, 5].map((i) => (
-                <button
-                  key={i}
-                  onClick={() => setRating(i)}
-                  className={
-                    rating >= i ? "text-yellow-400" : "text-slate-300"
-                  }
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-
-            <textarea
-              rows={5}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Describe your experience..."
-              className="
-w-full
-border
-rounded-2xl
-p-4
-resize-none
-outline-none
-"
-            />
-
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => setReviewModal(false)}
-                className="
-flex-1
-py-3
-rounded-xl
-border
-"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={submitReview}
-                className="
-flex-1
-py-3
-rounded-xl
-bg-slate-900
-text-white
-"
-              >
-                Submit
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ================= BOTTOM SPACING ================= */}
-
-      <div className="h-20" />
-    </div>
-  );
-}
-
-function ReviewCard({
-  name,
-
-  rating,
-
-  comment,
-}) {
-  return (
-    <div
-      className="
-border
-border-slate-200
-rounded-2xl
-p-5
-"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
-        <h4 className="font-semibold">{name}</h4>
-
-        <div className="flex gap-1">
-          {[...Array(5)].map((_, i) => (
-            <span
-              key={i}
-              className={i < rating ? "text-yellow-400" : "text-slate-300"}
-            >
-              ★
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <p className="mt-3 text-slate-600">{comment}</p>
-    </div>
-  );
+    </main>
+    {available&&<div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-2 border-t border-slate-200 bg-white px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:hidden"><p className="min-w-0 truncate font-bold">{priceDisplay}</p><a href="#contact" className="shrink-0 rounded-lg bg-teal-700 px-5 py-3 text-sm font-semibold text-white">Contact / Visit</a></div>}
+    <dialog ref={dialog} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%_-_2rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-5 text-slate-900 backdrop:bg-black/50"><form onSubmit={submitReview} className="space-y-4"><div className="flex justify-between"><h2 className="text-xl font-bold">Write a review</h2><button type="button" onClick={()=>dialog.current?.close()} aria-label="Close">×</button></div><div className="flex gap-2">{[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={`${n} stars`} aria-pressed={rating===n} onClick={()=>setRating(n)} className={`text-3xl ${rating>=n?"text-amber-400":"text-slate-300"}`}>★</button>)}</div><label className="block text-sm">Your experience<textarea required maxLength={1000} rows={4} value={comment} onChange={e=>setComment(e.target.value)} className="mt-1 w-full rounded-lg border p-3"/></label><button disabled={reviewing||!comment.trim()} className="w-full rounded-lg bg-teal-700 p-3 font-semibold text-white disabled:opacity-50">{reviewing?"Submitting…":"Submit review"}</button></form></dialog>
+  </div>;
 }

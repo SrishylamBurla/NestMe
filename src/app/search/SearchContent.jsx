@@ -108,6 +108,7 @@ export default function SearchContent() {
                   <h2 className="text-2xl font-bold font-sans text-white">
                     Search Properties
                   </h2>
+                  <Link href="/explore" className="ml-auto text-sm font-semibold text-teal-300">Map search</Link>
                 </div>
                 {data && (
                   <p className="text-sm text-slate-400 mt-1">
@@ -121,7 +122,7 @@ export default function SearchContent() {
             <div className="pb-6 pt-4">
               {/* SEARCH BAR */}
               <div className="relative group">
-                <div className="absolute -inset-[2px] rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 opacity-0 group-focus-within:opacity-100 blur-md transition duration-300" />
+                <div className="absolute -inset-[2px] rounded-full bg-gradient-to-r from-teal-500 via-teal-600 to-teal-700 opacity-0 group-focus-within:opacity-100 blur-md transition duration-300" />
 
                 <div className="relative flex items-center bg-slate-800 rounded-full h-9 sm:h-11 px-2 sm:px-3 shadow-lg">
                   <span className="material-symbols-outlined text-slate-400 text-[18px]">
@@ -148,7 +149,7 @@ export default function SearchContent() {
                   {/* Desktop Button */}
                   <button
                     onClick={applyFilters}
-                    className="hidden sm:block h-7 px-3 rounded-full bg-gradient-to-r from-indigo-500 to-purple-600 text-white text-sm font-semibold"
+                    className="hidden sm:block h-7 px-3 rounded-full bg-gradient-to-r from-teal-500 to-teal-700 text-white text-sm font-semibold"
                   >
                     Search
                   </button>
@@ -166,7 +167,7 @@ export default function SearchContent() {
                       }))
                     }
                     className={`px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${filters.listingType === type
-                      ? "bg-indigo-600 text-white shadow-lg"
+                      ? "bg-teal-600 text-white shadow-lg"
                       : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                       }`}
                   >
@@ -191,7 +192,7 @@ export default function SearchContent() {
                       setFilters((prev) => ({ ...prev, propertyType: type }))
                     }
                     className={`w-full text-left px-4 py-2 rounded-lg text-sm transition ${filters.propertyType === type
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-teal-600 text-white"
                       : "bg-slate-700 hover:bg-slate-600"
                       }`}
                   >
@@ -208,7 +209,7 @@ export default function SearchContent() {
                     key={b}
                     onClick={() => toggleBed(b)}
                     className={`px-3 py-1 rounded-full text-xs font-semibold ${filters.beds.includes(b)
-                      ? "bg-indigo-600 text-white"
+                      ? "bg-teal-600 text-white"
                       : "bg-slate-700"
                       }`}
                   >
@@ -271,7 +272,7 @@ export default function SearchContent() {
 
             <button
               onClick={applyFilters}
-              className="flex-1 bg-indigo-600 text-white font-bold h-12 rounded-full"
+              className="flex-1 bg-teal-600 text-white font-bold h-12 rounded-full"
             >
               Show {data?.properties?.length || 0} Properties
             </button>

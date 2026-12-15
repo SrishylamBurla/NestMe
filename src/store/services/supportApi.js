@@ -1,4 +1,4 @@
-import { apiSlice } from "./apiSlice";
+import { api as apiSlice } from "../api";
 
 export const supportApi = apiSlice.injectEndpoints({
   endpoints: (builder) => ({

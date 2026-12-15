@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {propertyIds,listName,visitSlot,visitTransition,summarizePrices} from "../src/lib/discoveryRules.js";
+const id="0123456789abcdefabcdef01",id2="0123456789abcdefabcdef02";
+test("comparison IDs deduplicate and reject malformed values",()=>{assert.deepEqual(propertyIds([id,id,id2],4),[id,id2]);assert.throws(()=>propertyIds(["bad"],4));assert.throws(()=>propertyIds([id,id2],1));assert.throws(()=>propertyIds([{ $ne:null }]));});
+test("collection names must be bounded nonempty strings",()=>{assert.equal(listName("  Home  "),"Home");assert.throws(()=>listName(" "));assert.throws(()=>listName("x".repeat(81)));});
+const now=Date.parse("2026-12-01T00:00:00Z");
+test("IST slots must be on half hours and future",()=>{assert.equal(visitSlot("2026-12-02T10:30:00+05:30",now).toISOString(),"2026-12-02T05:00:00.000Z");assert.throws(()=>visitSlot("2026-12-02T10:20:00+05:30",now));assert.throws(()=>visitSlot("2026-11-30T10:30:00+05:30",now));});
+test("invalid calendar date and far future visit are rejected",()=>{assert.throws(()=>visitSlot("2027-02-30T10:30:00+05:30",now));assert.throws(()=>visitSlot("2027-06-01T10:30:00+05:30",now));});
+test("only host confirms or declines, before visit for confirmation",()=>{assert.equal(visitTransition("requested","confirm","host",false),"confirmed");assert.equal(visitTransition("requested","decline","host",false),"declined");assert.throws(()=>visitTransition("requested","confirm","buyer",false));assert.throws(()=>visitTransition("requested","confirm","host",true));});
+test("visit transitions prevent invalid state changes",()=>{assert.equal(visitTransition("confirmed","reschedule","buyer",false),"requested");assert.equal(visitTransition("confirmed","cancel","host",false),"cancelled");assert.equal(visitTransition("confirmed","complete","host",true),"completed");assert.throws(()=>visitTransition("confirmed","complete","host",false));assert.throws(()=>visitTransition("cancelled","confirm","host",false));});
+test("listing sample uses only valid prices and area",()=>{const s=summarizePrices([{priceValue:100,areaSqFt:10},{priceValue:200,areaSqFt:10},{priceValue:300,areaSqFt:0},{priceValue:null}]);assert.deepEqual(s,{count:4,pricedCount:3,median:200,min:100,max:300,medianPerSqFt:15,areaSample:2});});
+test("empty listing sample has no fabricated statistics",()=>{assert.deepEqual(summarizePrices([]),{count:0,pricedCount:0,median:null,min:null,max:null,medianPerSqFt:null,areaSample:0});});

@@ -24,6 +24,8 @@ export default function Header() {
 
   const { data: notifications, refetch } = useGetNotificationsQuery(undefined, {
     skip: !user,
+    pollingInterval: 60000,
+    refetchOnMountOrArgChange: true,
   });
 
   const [markRead] = useMarkReadMutation();
@@ -160,7 +162,7 @@ export default function Header() {
       <header
         className="
   fixed top-0 left-0 w-full z-50
-  bg-[rgba(0,0,0,0.8)]
+  nm-brand-header
   px-2 sm:px-4 py-2
   flex justify-between items-center
   border-b border-white/10
@@ -190,8 +192,8 @@ export default function Header() {
               }
             }}
           >
-            {/* <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-            <span className="font-bold text-purple-600 text-lg">
+            {/* <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center">
+            <span className="font-bold text-teal-600 text-lg">
               {user?.name?.[0] || "G"}
             </span>
           </div> */}
@@ -210,7 +212,7 @@ export default function Header() {
               />
             </div>
 
-            <div className="border-l-4 border-red-500 pl-2">
+            <div className="border-l-4 border-nestme-gold pl-2">
               <p className="text-xs text-gray-300 tracking-[2px]">Welcome</p>
               <h1 className="text-md font-semibold text-gray-200 capitalize">
                 {user?.name || "Guest"}
@@ -226,8 +228,8 @@ export default function Header() {
             <>
               <FavoriteButton />
               <button
-                onClick={() => setShowNotifications(true)}
-                className="relative p-2 rounded-full text-gray-200 hover:bg-gray-500 transition cursor-pointer"
+                onClick={() => { setShowNotifications(true); refetch(); }}
+                className="relative p-2 rounded-full text-gray-200 hover:bg-white/15 transition cursor-pointer"
               >
                 <Bell />
 
@@ -243,7 +245,7 @@ export default function Header() {
           {!user && !isLoading && (
             <button
               onClick={() => handleNavigate("/login")}
-              className="text-sm font-semibold cursor-pointer bg-gradient-to-r from-indigo-800 via-gray-800 to-purple-800 text-white px-4 py-2 rounded-lg duration-400"
+              className="text-sm font-semibold cursor-pointer bg-teal-600 hover:bg-teal-700 nm-brand-action text-white px-4 py-2 rounded-lg duration-400"
             >
               Login
             </button>
@@ -266,8 +268,8 @@ export default function Header() {
       >
         {/* USER INFO */}
         <div className="p-3 shadow-sm flex items-center gap-4">
-          <div className="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
-            <span className="font-bold text-indigo-600 text-lg">
+          <div className="h-10 w-10 rounded-full bg-teal-100 flex items-center justify-center">
+            <span className="font-bold text-teal-600 text-lg">
               {user?.name?.[0]}
             </span>
           </div>
@@ -284,6 +286,7 @@ export default function Header() {
             onClick={() => handleNavigate("/me")}
           />
 
+          {user && <><DrawerItem label="Site visits" onClick={()=>handleNavigate("/site-visits")}/><DrawerItem label="Saved searches" onClick={()=>handleNavigate("/saved-searches")}/><DrawerItem label="Shortlists" onClick={()=>handleNavigate("/shortlists")}/></>}
           {user?.role === "user" && (
             <>
               <DrawerItem
@@ -430,12 +433,12 @@ export default function Header() {
                         className={`flex gap-3 p-4 rounded-xl cursor-pointer transition-all
                     ${
                       !n.isRead
-                        ? "bg-indigo-50 hover:bg-indigo-100"
+                        ? "bg-teal-50 hover:bg-teal-100"
                         : "bg-gray-100 hover:bg-gray-200"
                     }`}
                       >
                         {/* Icon */}
-                        <span className="material-symbols-outlined text-violet-500 mt-1 pt-2">
+                        <span className="material-symbols-outlined text-teal-500 mt-1 pt-2">
                           {getIcon(n.type)}
                         </span>
 
@@ -504,12 +507,12 @@ function FavoriteButton() {
   return (
     <button
       onClick={() => router.push("/saved")}
-      className="relative p-2 rounded-full text-gray-200 hover:bg-gray-500 transition cursor-pointer"
+      className="relative p-2 rounded-full text-gray-200 hover:bg-white/15 transition cursor-pointer"
     >
       <Heart />
 
       {count > 0 && (
-        <span className="absolute -top-1 -right-1 bg-pink-500 text-white text-xs px-1.5 rounded-full">
+        <span className="absolute -top-1 -right-1 bg-teal-500 text-white text-xs px-1.5 rounded-full">
           {count}
         </span>
       )}

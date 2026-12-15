@@ -14,8 +14,9 @@ export async function GET(req, context) {
     return Response.json({ message: "Invalid Agent ID" }, { status: 400 });
   }
 
-  const authUser = await getAuthUser();
+  const authUser = await getAuthUser(req);
 
+  if (!authUser) return Response.json({message:"Unauthorized"},{status:401});
   const agentProfile = await AgentProfile.findOne({ user: authUser._id });
 
   if (!agentProfile || agentProfile._id.toString() !== agentId) {
@@ -49,7 +50,7 @@ export async function POST(req, context) {
       );
     }
 
-    const authUser = await getAuthUser();
+    const authUser = await getAuthUser(req);
     if (!authUser) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
     }
@@ -73,6 +74,9 @@ export async function POST(req, context) {
       );
     }
 
+    if (String(property.agent)!==String(agentId) || property.approvalStatus!=="approved" || property.listingStatus!=="available") return NextResponse.json({message:"Property unavailable for this agent"},{status:404});
+    const agent = await AgentProfile.findById(agentId).select("user");
+    if (!agent) return NextResponse.json({message:"Agent not found"},{status:404});
     const lead = await Lead.create({
       property: propertyId,
       agent: agentId,
@@ -91,7 +95,7 @@ export async function POST(req, context) {
 
     // notification
     await Notification.create({
-      user: property.agentProfile._id,
+      user: agent.user,
       title: "New Lead Created",
       message: `Lead created for "${property.title}"`,
       type: "lead-received",

@@ -40,7 +40,7 @@ export default function Categories() {
               href={`/properties?listingType=${c.listingType}`}
               className="flex flex-col items-center gap-2 group"
             >
-              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[#2a7777] group-hover:bg-[#1a5555] transition shadow-md">
+              <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[#067476] group-hover:bg-[#075357] transition shadow-md">
                 <span className="material-symbols-outlined text-white">
                   {c.icon}
                 </span>
@@ -64,7 +64,7 @@ export default function Categories() {
               href={`/properties?propertyType=${c.propertyType}`}
               className="flex flex-col items-center gap-2 group"
             >
-              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-indigo-500 group-hover:bg-indigo-600 transition shadow-md">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center bg-teal-500 group-hover:bg-teal-600 transition shadow-md">
                 <span className="material-symbols-outlined text-white">
                   {c.icon}
                 </span>

@@ -66,7 +66,7 @@ export default function MyPropertiesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50 py-3 px-4 mobile-safe-top">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50 py-3 px-4 mobile-safe-top">
       <div className="max-w-7xl mx-auto space-y-3">
         {/* ================= HEADER ================= */}
         <div className="">
@@ -93,7 +93,7 @@ export default function MyPropertiesPage() {
             placeholder="Search by title or city..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-85 flex-1 h-11 px-4 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+            className="w-85 flex-1 h-11 px-4 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-teal-400"
           />
 
           <select
@@ -117,7 +117,7 @@ export default function MyPropertiesPage() {
                 onClick={() => setFilter(status)}
                 className={`px-4 py-2 rounded-full text-sm font-semibold transition ${
                   filter === status
-                    ? "bg-indigo-600 text-white shadow-md"
+                    ? "bg-teal-600 text-white shadow-md"
                     : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
                 }`}
               >

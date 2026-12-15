@@ -94,7 +94,7 @@
 
 //   const listingStyle =
 //     property.listingType === "rent"
-//       ? "bg-indigo-500 text-white"
+//       ? "bg-teal-500 text-white"
 //       : property.listingType ===
 //         "lease"
 //         ? "bg-orange-500 text-white"
@@ -326,7 +326,7 @@
 //             font-bold
 //             text-slate-900
 //             leading-snug
-//             group-hover:text-indigo-600
+//             group-hover:text-teal-600
 //             transition-colors
 //             line-clamp-1
 //             duration-300
@@ -348,7 +348,7 @@
 //             "
 //           >
 
-//             <span className="material-symbols-outlined text-[18px] text-indigo-500">
+//             <span className="material-symbols-outlined text-[18px] text-teal-500">
 //               location_on
 //             </span>
 
@@ -508,7 +508,7 @@ export default function PropertyCard({ property }) {
 
   const listingStyle =
     property.listingType === "rent"
-      ? "bg-indigo-600"
+      ? "bg-teal-600"
       : property.listingType === "lease"
         ? "bg-orange-500"
         : "bg-emerald-600";
@@ -737,7 +737,7 @@ export default function PropertyCard({ property }) {
             text-slate-900
             line-clamp-1
             min-h-[46px]
-            group-hover:text-indigo-600
+            group-hover:text-teal-600
             transition-colors
           "
           >
@@ -766,8 +766,8 @@ export default function PropertyCard({ property }) {
                 px-2.5
                 py-1
                 rounded-full
-                bg-indigo-50
-                text-indigo-600
+                bg-teal-50
+                text-teal-600
                 text-xs
                 font-medium
               "
@@ -791,7 +791,7 @@ export default function PropertyCard({ property }) {
             <span
               className="
               material-symbols-outlined
-              text-indigo-500
+              text-teal-500
               text-[18px]
             "
             >

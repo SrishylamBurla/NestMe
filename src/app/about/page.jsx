@@ -70,7 +70,7 @@ export default function AboutNestMe() {
       </div>
 
       {/* Closing */}
-      <div className="mt-12 text-gray-700 leading-relaxed bg-purple-300 p-2 rounded-xs inline-block">
+      <div className="mt-12 text-gray-700 leading-relaxed bg-teal-300 p-2 rounded-xs inline-block">
         <p>
           NestMe is not just an app — it’s a growing platform aimed at
           transforming how people find and manage properties with confidence and

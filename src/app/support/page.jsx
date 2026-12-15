@@ -342,9 +342,9 @@ useEffect(() => {
               h-12
               rounded-2xl
               bg-gradient-to-br
-              from-indigo-600
-              via-violet-600
-              to-fuchsia-600
+              from-teal-600
+              via-teal-600
+              to-teal-700
               flex
               items-center
               justify-center
@@ -549,7 +549,7 @@ useEffect(() => {
                     ${
                       activeTicket?._id ===
                       ticket._id
-                        ? "bg-indigo-50"
+                        ? "bg-teal-50"
                         : "hover:bg-slate-50"
                     }
                     `}
@@ -760,9 +760,9 @@ useEffect(() => {
                       h-20
                       rounded-3xl
                       bg-gradient-to-br
-                      from-indigo-600
-                      via-violet-600
-                      to-fuchsia-600
+                      from-teal-600
+                      via-teal-600
+                      to-teal-700
                       flex
                       items-center
                       justify-center
@@ -831,7 +831,7 @@ useEffect(() => {
                       ${
                         m.sender ===
                         "user"
-                          ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white"
+                          ? "bg-gradient-to-r from-teal-600 to-teal-700 text-white"
                           : "bg-white border border-slate-200 text-slate-800"
                       }
                       `}
@@ -994,8 +994,8 @@ useEffect(() => {
                     w-full
                     sm:w-auto
                     bg-gradient-to-r
-                    from-indigo-600
-                    to-violet-600
+                    from-teal-600
+                    to-teal-700
                     text-white
                     px-6
                     py-3

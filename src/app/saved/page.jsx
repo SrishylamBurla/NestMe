@@ -6,6 +6,7 @@ import SavedSkeleton from "@/components/saved/SavedSkeleton";
 import BottomNav from "@/components/BottomNav";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import Link from "next/link";
 
 export default function SavedPropertiesPage() {
   const { data, isLoading } = useGetSavedPropertiesQuery();
@@ -15,7 +16,7 @@ export default function SavedPropertiesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24 mobile-safe-top">
-      
+
       {/* HEADER */}
       <header className="sticky top-0 z-50 shadow-sm">
 
@@ -46,6 +47,8 @@ export default function SavedPropertiesPage() {
       {/* CONTENT */}
       <main className="px-4 py-6 space-y-4 max-w-4xl mx-auto">
 
+        <Link href="/saved-searches" className="block rounded-xl border border-teal-200 bg-white p-4 font-semibold text-teal-700">Saved searches & property alerts →</Link>
+        <Link href="/shortlists" className="block rounded-xl border border-teal-200 bg-white p-4 font-semibold text-teal-700">Property shortlists & sharing →</Link><Link href="/compare" className="block rounded-xl border border-teal-200 bg-white p-4 font-semibold text-teal-700">Compare properties →</Link>
         {/* LOADING */}
         {isLoading && <SavedSkeleton />}
 
@@ -67,7 +70,7 @@ export default function SavedPropertiesPage() {
         {/* LIST */}
         {!isLoading &&
           savedProperties.map((item) => (
-            
+
             <SavedPropertyCard
               key={item._id}
               property={item.property}

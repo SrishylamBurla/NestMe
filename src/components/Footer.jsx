@@ -29,7 +29,7 @@ export default function Footer() {
 //   return alert("Invalid email");
 // }
   return (
-    <footer className="bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 inset-shadow-md border-white/40">
+    <footer className="bg-gradient-to-br from-slate-100 via-teal-50 to-slate-100 inset-shadow-md border-white/40">
       {/* ================= MAIN FOOTER ================= */}
       <div className="px-6 md:px-16 pt-6 pb-12 w-full mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -43,8 +43,8 @@ export default function Footer() {
               height={80}
               className="drop-shadow-[0_0_20px_rgba(99,102,241,0.3)]"
             />
-            <h2 className="text-5xl font-bold text-white tracking-tight">
-              nestme<span className="text-gray-50">.in</span>
+            <h2 className="text-4xl font-bold text-slate-900 tracking-tight">
+              nestme<span className="text-teal-700">.in</span>
             </h2>
             </div>
 
@@ -116,7 +116,7 @@ export default function Footer() {
         <button
           onClick={handleSubscribe}
           disabled={isLoading}
-          className="px-5 py-2 bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-sm font-semibold disabled:opacity-50"
+          className="px-5 py-2 bg-gradient-to-r from-teal-500 to-teal-700 text-white text-sm font-semibold disabled:opacity-50"
         >
           {isLoading ? "Submitting..." : "Subscribe"}
         </button>
@@ -142,7 +142,7 @@ export default function Footer() {
       </div>
 
       {/* ================= BOTTOM STRIP ================= */}
-      <div className="border-t border-white/50 bg-black backdrop-blur-sm">
+      <div className="border-t border-white/50 bg-slate-900 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-6 py-4 text-center text-sm text-slate-100 f">
           © {new Date().getFullYear()} NestMe. All rights reserved.
         </div>

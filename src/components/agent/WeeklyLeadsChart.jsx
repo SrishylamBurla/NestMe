@@ -20,14 +20,14 @@ export default function WeeklyLeadsChart({ data }) {
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data}>
-            <CartesianGrid stroke="#2d3748" strokeDasharray="3 3" />
-            <XAxis dataKey="_id" stroke="#94a3b8" />
-            <YAxis stroke="#94a3b8" />
+            <CartesianGrid stroke="#31475e" strokeDasharray="3 3" />
+            <XAxis dataKey="_id" stroke="#8191a3" />
+            <YAxis stroke="#8191a3" />
             <Tooltip />
             <Line
               type="monotone"
               dataKey="count"
-              stroke="#6366f1"
+              stroke="#087f80"
               strokeWidth={3}
             />
           </LineChart>

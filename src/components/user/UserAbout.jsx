@@ -14,7 +14,7 @@ export default function UserAbout({ user }) {
         </p>
 
         <div className="flex items-center gap-4">
-          <span className="material-symbols-outlined text-indigo-500">
+          <span className="material-symbols-outlined text-teal-500">
             calendar_month
           </span>
           <span>
@@ -27,7 +27,7 @@ export default function UserAbout({ user }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <span className="material-symbols-outlined text-indigo-500">
+          <span className="material-symbols-outlined text-teal-500">
             verified
           </span>
           <span>Verified User</span>

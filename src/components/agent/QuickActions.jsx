@@ -16,7 +16,7 @@ const ActionBtn = ({ icon, label, primary, onClick, disabled, sub }) => {
       className={`relative rounded-2xl p-[1px] transition group
         ${
           primary
-            ? "bg-gradient-to-br from-blue-500 to-indigo-600"
+            ? "bg-gradient-to-br from-blue-500 to-teal-700"
             : "bg-gradient-to-br from-white/40 to-white/10 backdrop-blur-xl"
         }
       `}
@@ -34,7 +34,7 @@ const ActionBtn = ({ icon, label, primary, onClick, disabled, sub }) => {
         <div className="flex items-center justify-between mb-3">
           <span
             className={`material-symbols-outlined text-2xl ${
-              primary ? "text-white" : "text-indigo-600"
+              primary ? "text-white" : "text-teal-600"
             }`}
           >
             {icon}
@@ -215,7 +215,7 @@ export default function QuickActions() {
 
             <button
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 text-white py-3 rounded-xl font-semibold shadow-md"
+              className="w-full bg-gradient-to-r from-blue-600 to-teal-700 text-white py-3 rounded-xl font-semibold shadow-md"
               onClick={async () => {
                 await createLead({ agentId, ...form }).unwrap();
                 setShowLeadModal(false);

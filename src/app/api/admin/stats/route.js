@@ -1,3 +1,4 @@
+import { adminOnly } from "@/lib/apiProtection";
 // import User from "@/models/User";
 // import Property from "@/models/Property";
 // import Lead from "@/models/Lead";
@@ -33,8 +34,10 @@ import Subscription from "@/models/Subscription"
 import User from "@/models/User";
 import Property from "@/models/Property";
 import Lead from "@/models/Lead";
+import AgentProfile from "@/models/AgentProfile";
 
-export async function GET() {
+export async function GET(req) {
+  const denied = await adminOnly(req); if (denied) return denied;
   try {
     await connectDB();
 
@@ -56,7 +59,7 @@ export async function GET() {
       {
         $group: {
           _id: null,
-          totalViews: { $sum: "$views" },
+          totalViews: { $sum: "$viewsCount" },
         },
       },
     ]);
@@ -92,7 +95,7 @@ export async function GET() {
     const leadsLastMonth = await Lead.countDocuments({
       createdAt: {
         $gte: firstDayLastMonth,
-        $lte: lastDayLastMonth,
+        $lt: firstDayThisMonth,
       },
     });
 
@@ -112,8 +115,7 @@ export async function GET() {
     let topAgent = null;
 
     if (topAgentAgg.length > 0) {
-      topAgent = await User.findById(topAgentAgg[0]._id)
-        .select("name email");
+      topAgent = await AgentProfile.findById(topAgentAgg[0]._id).populate("user","name email").lean();
     }
 
     return NextResponse.json({

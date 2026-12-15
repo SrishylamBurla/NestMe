@@ -258,7 +258,7 @@ function TabButton({ active, label, onClick }) {
       className={`
         px-5 py-2.5 rounded-xl font-medium transition
         ${active
-          ? "bg-black text-white"
+          ? "bg-teal-700 text-white"
           : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-100"
         }
       `}

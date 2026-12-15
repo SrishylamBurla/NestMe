@@ -33,7 +33,7 @@ export default function DeleteAccount() {
 const styles = {
   container: {
     minHeight: "100vh",
-    background: "linear-gradient(135deg, #0f172a, #1e293b)",
+    background: "linear-gradient(135deg, #14283e, #21364d)",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
@@ -51,27 +51,27 @@ const styles = {
     fontSize: "28px",
     fontWeight: "700",
     marginBottom: "15px",
-    color: "#0f172a",
+    color: "#14283e",
   },
   subtitle: {
     fontSize: "18px",
     marginTop: "20px",
     marginBottom: "10px",
-    color: "#1e293b",
+    color: "#21364d",
   },
   text: {
     fontSize: "15px",
-    color: "#334155",
+    color: "#31475e",
     lineHeight: "1.6",
   },
   list: {
     paddingLeft: "20px",
-    color: "#334155",
+    color: "#31475e",
     lineHeight: "1.6",
   },
   note: {
     marginTop: "20px",
     fontSize: "14px",
-    color: "#64748b",
+    color: "#53677d",
   },
 };

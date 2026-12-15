@@ -5,7 +5,7 @@ import UserLeadsClient from "./UserLeadsClient";
 export default function MyLeadsPage() {
   const router = useRouter();
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-purple-50 mobile-safe-top">
+    <div className="min-h-screen bg-gradient-to-br from-teal-50 via-white to-teal-50 mobile-safe-top">
       <div className="max-w-6xl mx-auto px-4 pb-4">
 
         <div className="mb-4 flex items-center gap-4">
@@ -18,7 +18,7 @@ export default function MyLeadsPage() {
       </span>
     </button>
           
-          <h1 className="text-2xl font-sans font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-sans font-bold bg-gradient-to-r from-teal-600 via-teal-600 to-teal-700 bg-clip-text text-transparent">
             Leads on My Properties
           </h1>
         </div>

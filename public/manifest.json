@@ -2,12 +2,9 @@
   "name": "NestMe",
   "short_name": "NestMe",
   "start_url": "/",
-
   "display": "standalone",
-
-  "theme_color": "#F2F4F3",
-  "background_color": "#F2F4F3",
-
+  "theme_color": "#14283e",
+  "background_color": "#f6f8fb",
   "icons": [
     {
       "src": "/icons/icon-192.png",

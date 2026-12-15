@@ -1,3 +1,6 @@
+import {escapeRegex,integer} from "@/lib/productionRules";
+import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
+import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import connectDB from "@/lib/db";
@@ -20,8 +23,8 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
 
-    const page = Math.max(Number(searchParams.get("page")) || 1, 1);
-    const limit = Math.min(Number(searchParams.get("limit")) || 8, 20);
+    const page = integer(searchParams.get("page"),1,1,1000);
+    const limit = integer(searchParams.get("limit"),8,1,20);
     const skip = (page - 1) * limit;
 
     /* ================= BASE QUERY ================= */
@@ -29,13 +32,16 @@ export async function GET(req) {
       approvalStatus: "approved",
     };
 
+    const exclude = searchParams.get("exclude");
+    if (exclude && /^[a-f0-9]{24}$/i.test(exclude)) query._id = { $ne: exclude };
+
     /* ================= SEARCH ================= */
-    const q = searchParams.get("q");
+    const q = searchParams.get("q")?.trim().slice(0,100);
     if (q && q.trim().length > 1) {
       query.$or = [
-        { title: { $regex: q, $options: "i" } },
-        { city: { $regex: q, $options: "i" } },
-        { address: { $regex: q, $options: "i" } },
+        { title: { $regex: escapeRegex(q), $options: "i" } },
+        { city: { $regex: escapeRegex(q), $options: "i" } },
+        { address: { $regex: escapeRegex(q), $options: "i" } },
       ];
     }
 
@@ -54,7 +60,7 @@ export async function GET(req) {
     /* ================= CITY ================= */
     const city = searchParams.get("city");
     if (city && city.trim()) {
-      query.city = { $regex: city, $options: "i" };
+      query.city = { $regex: escapeRegex(city.trim().slice(0,100)), $options: "i" };
     }
 
     /* ================= BEDS ================= */
@@ -97,6 +103,7 @@ export async function GET(req) {
       .sort(sortOption)
       .skip(skip)
       .limit(limit + 1)
+      .maxTimeMS(8000)
       .populate({
         path: "agent",
         populate: { path: "user", select: "name avatar" },
@@ -173,17 +180,8 @@ export async function POST(req) {
     /* ==============================
        🔐 AUTH CHECK
     ============================== */
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token)
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
-
-    if (!user)
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+    const user = await getAuthUser(req);
+    if (!user) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     /* ==============================
        🛑 LIMIT NORMAL USERS TO 1
@@ -226,6 +224,8 @@ export async function POST(req) {
     ============================== */
     const formData = await req.formData();
 
+    const location = normalizeLocation(formData.get("lat"), formData.get("lng"));
+    const price = normalizePrice(formData.get("priceLabel"), formData.get("priceValue"));
     const imageFiles = formData.getAll("images");
 
     /* ==============================
@@ -301,8 +301,7 @@ export async function POST(req) {
       description: formData.get("description"),
       listingType: formData.get("listingType"),
       propertyType: formData.get("propertyType"),
-      priceLabel: formData.get("priceLabel"),
-      priceValue: Number(formData.get("priceValue")),
+      ...price,
       pricePerSqFt: formData.get("pricePerSqFt"),
       beds: Number(formData.get("beds")),
       baths: Number(formData.get("baths")),
@@ -312,12 +311,9 @@ export async function POST(req) {
       address: formData.get("address"),
       city: formData.get("city"),
       state: formData.get("state"),
-      listingStatus: formData.get("listingStatus").toLowerCase(),
+      listingStatus: String(formData.get("listingStatus") || "available").toLowerCase(),
       amenities: formData.getAll("amenities[]"),
-      location: {
-        lat: formData.get("lat") ? Number(formData.get("lat")) : null,
-        lng: formData.get("lng") ? Number(formData.get("lng")) : null,
-      },
+      location,
       images: uploadedImages,
       owner: user._id,
       agent: user.role === "agent" ? agentProfileId : null,
@@ -443,13 +439,11 @@ export async function POST(req) {
 
     return NextResponse.json(property, { status: 201 });
   } catch (error) {
+    if (error instanceof PropertyInputError || error.name === "ValidationError") return NextResponse.json({ message: error.message }, { status: 400 });
     console.error(error);
 
     return NextResponse.json(
-      {
-        message: error.message,
-        stack: error.stack,
-      },
+      { message: "Unable to create property" },
       { status: 500 },
     );
   }

@@ -41,7 +41,7 @@ export default function BottomNav() {
       {/* ➕ Add Property */}
       <button
         onClick={() => router.push("/add-property")}
-        className="relative -top-6 w-14 h-14 rounded-full bg-[#d378f1] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
+        className="relative -top-6 w-14 h-14 rounded-full bg-[#067476] text-white flex items-center justify-center shadow-lg active:scale-95 transition"
       >
         <span className="material-symbols-outlined text-2xl">add</span>
       </button>
@@ -70,7 +70,7 @@ const NavItem = ({ icon, label, active, onClick, badge }) => (
   <button
     onClick={onClick}
     className={`relative flex flex-col items-center text-xs transition ${
-      active ? "text-blue-600 font-bold" : "text-gray-400"
+      active ? "text-teal-700 font-bold" : "text-gray-400"
     }`}
   >
     <span className="material-symbols-outlined">{icon}</span>

@@ -203,6 +203,7 @@ export default function AdminPropertiesPage() {
     <div className="min-h-screen bg-gray-50">
       <AdminLayout>
         <div className="space-y-6">
+          <Link href="/admin/property-quality" className="inline-flex rounded-xl border bg-white px-4 py-2 font-semibold text-sm">Review property data quality</Link>
 
           {/* HEADER */}
           {/* <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -317,7 +318,7 @@ export default function AdminPropertiesPage() {
                   transition
                   ${
                     filter === tab
-                      ? "bg-black text-white"
+                      ? "bg-teal-700 text-white"
                       : "bg-white border border-gray-300 hover:bg-gray-100"
                   }
                 `}

@@ -1,9 +1,12 @@
+import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import Property from "@/models/Property";
 
-export async function GET() {
+export async function GET(req) {
+  const authUser = await getAuthUser(req);
+  if (!authUser || authUser.role !== "admin") return NextResponse.json({message:"Forbidden"},{status:403});
   try {
     await connectDB();
 

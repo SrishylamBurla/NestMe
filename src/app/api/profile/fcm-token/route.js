@@ -5,11 +5,12 @@ import { getAuthUser } from "@/lib/getAuthUser";
 export async function POST(req) {
   try {
     await connectDB();
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
+    if(!user)return NextResponse.json({message:"Unauthorized"},{status:401});
     const body = await req.json();
     const { fcmToken } = body;
 
-    if (!fcmToken) {
+    if (typeof fcmToken!=="string"||!fcmToken.trim()||fcmToken.length>4096) {
       return NextResponse.json(
         { message: "FCM token is required" },
         { status: 400 },

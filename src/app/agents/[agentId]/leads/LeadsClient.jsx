@@ -55,7 +55,7 @@ export default function LeadsClient({ agentId }) {
           placeholder="Search by user or property..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full h-10 px-4 rounded-full bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          className="w-full h-10 px-4 rounded-full bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-400"
         />
       </div>
 
@@ -67,7 +67,7 @@ export default function LeadsClient({ agentId }) {
             onClick={() => setFilter(status)}
             className={`px-2 py-1 rounded-full text-sm font-semibold transition ${
               filter === status
-                ? "bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md"
+                ? "bg-gradient-to-r from-teal-500 to-teal-700 text-white shadow-md"
                 : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-100"
             }`}
           >
@@ -129,7 +129,7 @@ export default function LeadsClient({ agentId }) {
 
             {/* Message */}
             {lead.message && (
-              <div className="mt-4 bg-gradient-to-r from-indigo-50 to-purple-50 p-3 rounded-xl border border-indigo-100">
+              <div className="mt-4 bg-gradient-to-r from-teal-50 to-teal-50 p-3 rounded-xl border border-teal-100">
                 <p className="text-sm text-slate-700 italic">
                   “{lead.message}”
                 </p>
@@ -138,7 +138,7 @@ export default function LeadsClient({ agentId }) {
 
             {/* Property */}
             {lead.property && (
-              <div className="mt-4 p-4 bg-gradient-to-br from-white to-indigo-50 border border-indigo-100 rounded-2xl shadow-sm">
+              <div className="mt-4 p-4 bg-gradient-to-br from-white to-teal-50 border border-teal-100 rounded-2xl shadow-sm">
                 <p className="font-semibold text-slate-800">
                   {lead.property.title}
                 </p>

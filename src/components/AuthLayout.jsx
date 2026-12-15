@@ -4,17 +4,17 @@ export default function AuthLayout({ title, children, quote }) {
 
   
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-gradient-to-br from-[#33c9b5] via-[#010101] to-[#26a9e1] text-white">
+    <div className="min-h-screen flex items-center justify-center px-4 py-10 nm-brand-auth text-white">
 
       {/* Glow background */}
-      <div className="absolute inset-0 -z-10 bg-indigo-500/20 blur-3xl" />
+      <div className="absolute inset-0 -z-10 bg-teal-500/20 blur-3xl" />
 
       <div className="w-full max-w-md">
 
         {/* BRAND */}
         <div className="text-center mb-8 space-y-2">
           <h1 className="text-4xl font-bold tracking-tight">
-            nestme<span className="text-indigo-400">.in</span>
+            nestme<span className="text-nestme-gold">.in</span>
           </h1>
 
           <p className="text-white/70 text-sm">
@@ -23,7 +23,7 @@ export default function AuthLayout({ title, children, quote }) {
         </div>
 
         {/* CARD */}
-        <div className="bg-white/5 backdrop-blur-2xl rounded-3xl shadow-2xl space-y-6">
+        <div className="bg-white/10 border border-white/15 backdrop-blur-2xl rounded-3xl shadow-2xl space-y-6">
 
           <h2 className="text-2xl font-bold text-center pt-4">
             {title}
@@ -39,7 +39,7 @@ export default function AuthLayout({ title, children, quote }) {
         </div>
 
         {/* FOOTER */}
-        <p className="text-center text-xs text-white/40 mt-6">
+        <p className="text-center text-xs text-white/70 mt-6">
           © {new Date().getFullYear()} NestMe. All rights reserved.
         </p>
 

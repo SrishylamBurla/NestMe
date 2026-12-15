@@ -89,7 +89,7 @@ export default function SubscribePage() {
           </div>
 
           {/* PLAN */}
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-6 text-center shadow-xl">
+          <div className="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-6 text-center shadow-xl">
             <p className="text-xs uppercase opacity-80">
               Current Plan
             </p>
@@ -184,13 +184,13 @@ export default function SubscribePage() {
   /* ================= SUBSCRIBE PAGE ================= */
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 text-white px-5 py-14">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-teal-950 to-slate-950 text-white px-5 py-14">
       <div className="max-w-5xl mx-auto space-y-12">
 
         <div className="text-center pt-12 space-y-4">
           <h1 className="text-4xl md:text-5xl font-bold">
             Grow Your Real Estate Business
-            <span className="block bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">
+            <span className="block bg-gradient-to-r from-teal-400 to-teal-400 bg-clip-text text-transparent">
               with NestMe Agent
             </span>
           </h1>
@@ -212,7 +212,7 @@ export default function SubscribePage() {
               <button
                 onClick={() => router.push("/checkout?plan=basic")}
                 disabled={loading}
-                className="w-full px-8 py-4 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 font-semibold"
+                className="w-full px-8 py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold"
               >
                 {loading ? "Processing..." : "Subscribe Now"}
               </button>
@@ -246,7 +246,7 @@ export default function SubscribePage() {
 // function Feature({ text }) {
 //   return (
 //     <div className="flex gap-3">
-//       <div className="h-6 w-6 bg-indigo-500 rounded-full flex items-center justify-center">
+//       <div className="h-6 w-6 bg-teal-500 rounded-full flex items-center justify-center">
 //         ✓
 //       </div>
 //       <p className="text-slate-300">{text}</p>
@@ -266,7 +266,7 @@ function Detail({ label, value }) {
 function Feature({ text }) {
   return (
     <div className="flex gap-3 items-center">
-      <div className="h-5 w-5 bg-indigo-500 rounded-full flex items-center justify-center text-xs">
+      <div className="h-5 w-5 bg-teal-500 rounded-full flex items-center justify-center text-xs">
         ✓
       </div>
       <p className="text-slate-300">{text}</p>

@@ -12,21 +12,21 @@ export default function ListingOptionsSection() {
   if (isLoading) return null;
 
   return (
-    <section className="relative px-6 py-16 overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#020617] to-[#1e293b] text-white rounded-t-[2rem] space-y-12">
+    <section className="relative px-6 py-16 overflow-hidden bg-gradient-to-br from-[#14283e] via-[#0b1d30] to-[#21364d] text-white rounded-t-[2rem] space-y-12">
       {/* ===== SOFT AMBIENT LIGHTS ===== */}
 
      {/* Top Right Glow */}
-<div className="absolute pointer-events-none top-[-140px] right-[-120px] w-[520px] h-[520px] bg-indigo-500/20 rounded-full blur-[180px]" />
+<div className="absolute pointer-events-none top-[-140px] right-[-120px] w-[520px] h-[520px] bg-teal-500/20 rounded-full blur-[180px]" />
 
 {/* Mid Right Accent */}
-<div className="absolute pointer-events-none top-[80px] right-[-60px] w-[320px] h-[320px] bg-cyan-400/20 rounded-full blur-[140px]" />
+<div className="absolute pointer-events-none top-[80px] right-[-60px] w-[320px] h-[320px] bg-teal-400/20 rounded-full blur-[140px]" />
 
 {/* Bottom Left Balance Glow */}
-<div className="absolute pointer-events-none bottom-[-180px] left-[-120px] w-[620px] h-[620px] bg-purple-500/20 rounded-full blur-[200px]" />
+<div className="absolute pointer-events-none bottom-[-180px] left-[-120px] w-[620px] h-[620px] bg-teal-500/20 rounded-full blur-[200px]" />
 
       {/* Center Soft Light */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-        <div className="w-[900px] h-[900px] bg-indigo-500/10 rounded-full blur-[220px]" />
+        <div className="w-[900px] h-[900px] bg-teal-500/10 rounded-full blur-[220px]" />
       </div>
       {/* ===== HEADER ===== */}
       <div className="max-w-6xl mx-auto text-center mb-14 z-[1] relative">
@@ -69,21 +69,21 @@ function OwnerCard({ isLoggedIn }) {
 
       <ul className="space-y-3 text-sm text-white/90">
         <li className="flex gap-3">
-          <span className="material-symbols-outlined text-indigo-400">
+          <span className="material-symbols-outlined text-teal-400">
             check_circle
           </span>
           Post <b>1 property</b> for free
         </li>
 
         <li className="flex gap-3">
-          <span className="material-symbols-outlined text-indigo-400">
+          <span className="material-symbols-outlined text-teal-400">
             visibility
           </span>
           Reach verified buyers & tenants
         </li>
 
         <li className="flex gap-3">
-          <span className="material-symbols-outlined text-indigo-400">
+          <span className="material-symbols-outlined text-teal-400">
             support_agent
           </span>
           Direct enquiries from serious prospects
@@ -134,7 +134,7 @@ function BecomeAgentCard() {
 
       <Link
         href="/subscribe"
-        className="block text-center bg-white text-gray-800 font-bold py-3 rounded-xl hover:bg-indigo-50 transition"
+        className="block text-center bg-white text-gray-800 font-bold py-3 rounded-xl hover:bg-teal-50 transition"
       >
         Become an Agent
       </Link>

@@ -30,7 +30,7 @@ export default function PropertyAgent({ property }) {
           hover:shadow-md transition
         "
       >
-        <div className="w-14 h-14 rounded-full bg-indigo-500 text-white flex items-center justify-center font-bold">
+        <div className="w-14 h-14 rounded-full bg-teal-500 text-white flex items-center justify-center font-bold">
           {personName[0]}
         </div>
 

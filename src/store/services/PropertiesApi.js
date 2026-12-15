@@ -47,6 +47,7 @@ export const propertiesApi = api.injectEndpoints({
         method: "POST",
         body,
       }),
+      invalidatesTags: ["Property"],
     }),
 
     getSimilarProperties: builder.query({

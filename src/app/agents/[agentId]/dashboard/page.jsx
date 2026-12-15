@@ -2,6 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { skipToken } from "@reduxjs/toolkit/query";
+import BusinessAnalytics from "@/components/discovery/BusinessAnalytics";
 import ProfileStats from "@/components/profile/ProfileStats";
 import {
   useGetAgentPropertiesQuery,
@@ -78,7 +79,7 @@ export default function AgentDashboardPage() {
   ).length;
 
   return (
-    <div className="bg-[#f6f7f8] min-h-screen max-w-5xl mx-auto pb-28  mobile-safe-top font-sans">
+    <div className="bg-[#f6f8fb] min-h-screen max-w-5xl mx-auto pb-28  mobile-safe-top font-sans">
 
       {/* ✅ FIXED: pass correct user */}
       <DashboardHeader user={user} />
@@ -91,9 +92,11 @@ export default function AgentDashboardPage() {
       />
 
       <ProfileStats />
+      <div className="px-4 py-3"><BusinessAnalytics/></div>
 
       {/* ACTIONS */}
       <QuickActions agentId={agentId} />
+      <div className="px-4 py-3"><button onClick={()=>router.push("/site-visits")} className="w-full rounded-xl border border-teal-200 bg-white px-4 py-3 text-left font-semibold text-teal-800">Manage property visits →</button></div>
 
       {/* PREVIEWS */}
       <LeadsPreview agentId={agentId} />

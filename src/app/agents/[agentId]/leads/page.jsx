@@ -6,7 +6,7 @@ export default async function AgentLeadsPage(context) {
   const { agentId } = await context.params;
 
   return (
-    <div className="min-h-screen mobile-safe-top bg-gradient-to-br from-indigo-200 via-gray-600 to-purple-200">
+    <div className="min-h-screen mobile-safe-top bg-gradient-to-br from-slate-50 via-slate-100 to-teal-50">
       <div className="max-w-7xl mx-auto px-4 py-4 font-sans">
 
         <div className="mb-4 flex justify-between pb-2 items-center">
@@ -17,7 +17,7 @@ export default async function AgentLeadsPage(context) {
             <ChevronLeft className="w-5 h-5" />
           </Link>
 
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-pink-800 via-yellow-800 to-pink-800 bg-clip-text text-transparent">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-slate-900 via-teal-900 to-slate-900 bg-clip-text text-transparent">
             My Leads
           </h1>
 

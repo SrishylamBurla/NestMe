@@ -120,7 +120,7 @@ export default function EditProfilePage() {
       <div className="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-white/10 px-4 py-4 flex items-center gap-3">
         <button
           onClick={() => router.back()}
-          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center transition"
+          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-teal-600 flex items-center justify-center transition"
         >
           <span className="material-symbols-outlined">arrow_back</span>
         </button>
@@ -157,7 +157,7 @@ export default function EditProfilePage() {
 
           <button
             disabled={updating}
-            className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-semibold transition shadow-lg disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 font-semibold transition shadow-lg disabled:opacity-60"
           >
             {updating ? "Saving..." : "Save Changes"}
           </button>
@@ -206,7 +206,7 @@ export default function EditProfilePage() {
 
           <button
             disabled={changing}
-            className="w-full py-3 rounded-xl bg-pink-600 hover:bg-pink-700 font-semibold transition shadow-lg disabled:opacity-60"
+            className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 font-semibold transition shadow-lg disabled:opacity-60"
           >
             {changing ? "Updating..." : "Change Password"}
           </button>
@@ -226,7 +226,7 @@ function Input({ label, value, onChange }) {
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full p-3 rounded-xl bg-slate-700 border border-white/5 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/40 outline-none"
+        className="w-full p-3 rounded-xl bg-slate-700 border border-white/5 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/40 outline-none"
       />
     </div>
   );
@@ -241,7 +241,7 @@ function PasswordInput({ label, value, onChange }) {
         type="password"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full p-3 rounded-xl bg-slate-700 border border-white/5 focus:border-pink-500 focus:ring-2 focus:ring-pink-500/40 outline-none"
+        className="w-full p-3 rounded-xl bg-slate-700 border border-white/5 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/40 outline-none"
       />
     </div>
   );

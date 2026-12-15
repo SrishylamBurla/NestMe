@@ -13,7 +13,7 @@ export default function ProfileHeader({ user }) {
 
         <button
           onClick={() => router.back()}
-          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center"
+          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-teal-600 flex items-center justify-center"
         >
           <ChevronLeftIcon className="text-slate-400" />
         </button>
@@ -22,7 +22,7 @@ export default function ProfileHeader({ user }) {
 
         <button
           onClick={() => router.push("/me/edit")}
-          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-indigo-600 flex items-center justify-center"
+          className="h-10 w-10 rounded-full bg-slate-800 hover:bg-teal-600 flex items-center justify-center"
         >
           <span className="material-symbols-outlined">
             edit
@@ -34,7 +34,7 @@ export default function ProfileHeader({ user }) {
       <div className="flex flex-col items-center pt-6 pb-8 gap-2">
 
         <div className="relative">
-          <div className="p-1 rounded-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
+          <div className="p-1 rounded-full bg-gradient-to-r from-teal-500 via-teal-600 to-teal-700">
             <div className="w-28 h-28 rounded-full bg-slate-800 flex items-center justify-center text-4xl font-bold">
               {user?.name?.[0]?.toUpperCase()}
             </div>
@@ -52,7 +52,7 @@ export default function ProfileHeader({ user }) {
         <h1 className="text-xl font-bold">{user?.name}</h1>
         <p className="text-sm text-slate-400">{user?.email}</p>
 
-        <span className="text-xs px-3 py-1 rounded-full bg-indigo-600/20 text-indigo-400 capitalize">
+        <span className="text-xs px-3 py-1 rounded-full bg-teal-600/20 text-teal-400 capitalize">
           {user?.role}
         </span>
       </div>

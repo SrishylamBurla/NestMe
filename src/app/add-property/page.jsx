@@ -1,4 +1,5 @@
 "use client";
+import { validatePropertyForm } from "@/lib/propertyValidation";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -42,8 +43,8 @@ export default function AddPropertyPage() {
     facing: "",
 
     address: "",
-    city: "Bangalore",
-    state: "Karnataka",
+    city: "",
+    state: "",
 
     lat: "",
     lng: "",
@@ -51,7 +52,7 @@ export default function AddPropertyPage() {
     listingStatus: "available",
 
     amenities: [],
-    images: [""],
+
   });
 
   /* ------------------ */
@@ -75,6 +76,7 @@ export default function AddPropertyPage() {
       return;
     }
 
+    try { validatePropertyForm(form); } catch (error) { alert(error.message); return; }
     const formData = new FormData();
 
     // Text fields
@@ -105,7 +107,7 @@ export default function AddPropertyPage() {
   
 
   return (
-    <div className="min-h-screen bg-[#f6f8f7] flex justify-center mobile-safe-top">
+    <div className="min-h-screen bg-[#f6f8fb] flex justify-center mobile-safe-top">
       <div className="w-full max-w-[1100px] flex flex-col">
         {/* HEADER */}
         <div className="sticky top-0 z-50 bg-white border-b">
@@ -183,9 +185,9 @@ export default function AddPropertyPage() {
                 />
                 <Select
                   label="Property Status"
-                  value={form.status}
-                  options={["active", "sold", "pending"]}
-                  onChange={(e) => update("status", e.target.value)}
+                  value={form.listingStatus}
+                  options={["available", "sold", "rented"]}
+                  onChange={(e) => update("listingStatus", e.target.value)}
                 />
               </Section>
 
@@ -269,6 +271,7 @@ export default function AddPropertyPage() {
                   </div>
 
                   <MapPicker
+                    initialPosition={{lat: form.lat, lng: form.lng}}
                     onSelect={({ lat, lng }) => {
                       update("lat", lat);
                       update("lng", lng);
@@ -338,7 +341,7 @@ export default function AddPropertyPage() {
                       key={a}
                       onClick={() => toggleAmenity(a)}
                       className={`px-4 py-2 rounded-full border font-bold ${form.amenities.includes(a)
-                          ? "bg-black text-white"
+                          ? "bg-teal-700 text-white"
                           : "bg-white"
                         }`}
                     >
@@ -400,7 +403,7 @@ export default function AddPropertyPage() {
                               prev.filter((_, i) => i !== index),
                             )
                           }
-                          className="absolute top-1 right-1 bg-black text-white rounded-full px-2 text-xs"
+                          className="absolute top-1 right-1 bg-teal-700 text-white rounded-full px-2 text-xs"
                         >
                           ✕
                         </button>
@@ -431,7 +434,7 @@ export default function AddPropertyPage() {
         <div className="lg:hidden sticky bottom-0 bg-white border-t p-4">
           <button
             onClick={submitHandler}
-            className="w-full h-12 bg-black text-white rounded-xl font-bold"
+            className="w-full h-12 bg-teal-700 text-white rounded-xl font-bold"
           >
             Save Property
           </button>
@@ -571,7 +574,7 @@ function Counter({ label, value, onChange }) {
 //     <div className="bg-gray-100 dark:bg-gray-900 min-h-screen pb-32 font-display">
 
 //       {/* HEADER */}
-//       <div className="sticky top-0 bg-white/90 dark:bg-[#112117]/90 backdrop-blur border-b p-4 flex justify-between items-center">
+//       <div className="sticky top-0 bg-white/90 dark:bg-[#0b1d30]/90 backdrop-blur border-b p-4 flex justify-between items-center">
 //         <button onClick={() => router.back()}>✕</button>
 //         <h2 className="font-bold">New Listing</h2>
 //         <button onClick={submitHandler} className="text-primary font-bold">
@@ -643,7 +646,7 @@ function Counter({ label, value, onChange }) {
 //         {/* DESCRIPTION */}
 //         <Section title="Description">
 //           <textarea
-//             className="w-full bg-white dark:bg-[#1a2c22] rounded-xl p-4"
+//             className="w-full bg-white dark:bg-[#14283e] rounded-xl p-4"
 //             rows={4}
 //             value={form.description}
 //             onChange={(e)=>update("description",e.target.value)}
@@ -678,7 +681,7 @@ function Counter({ label, value, onChange }) {
 //   return (
 //     <div className="flex flex-col gap-1">
 //       <label className="text-xs text-gray-500">{label}</label>
-//       <input {...props} className="rounded-xl p-3 bg-white dark:bg-[#1a2c22]" />
+//       <input {...props} className="rounded-xl p-3 bg-white dark:bg-[#14283e]" />
 //     </div>
 //   );
 // }
@@ -688,7 +691,7 @@ function Counter({ label, value, onChange }) {
 //     <button
 //       {...props}
 //       className={`px-5 py-2 rounded-full font-semibold text-sm ${
-//         active ? "bg-primary text-black" : "bg-white dark:bg-[#1a2c22]"
+//         active ? "bg-primary text-black" : "bg-white dark:bg-[#14283e]"
 //       }`}
 //     >
 //       {children}

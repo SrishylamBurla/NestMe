@@ -188,7 +188,7 @@ useEffect(() => {
     <div
       className="
         h-[calc(100vh-70px)]
-        bg-[#efeae2]
+        bg-[#eef2f6]
         rounded-3xl
         overflow-hidden
         flex
@@ -218,7 +218,7 @@ useEffect(() => {
         <div
           className="
             h-16 px-4
-            bg-[#202c33]
+            bg-[#14283e]
             flex items-center
             justify-between
             text-white
@@ -281,7 +281,7 @@ useEffect(() => {
                   transition
                   ${selected?._id ===
                     t._id
-                    ? "bg-[#f0f2f5]"
+                    ? "bg-[#f6f8fb]"
                     : ""
                   }
                 `}
@@ -364,7 +364,7 @@ useEffect(() => {
 
           lg:flex
           flex-col flex-1
-          bg-[#efeae2]
+          bg-[#eef2f6]
         `}
       >
 
@@ -398,7 +398,7 @@ useEffect(() => {
             <div
               className="
                 h-16 px-4
-                bg-[#202c33]
+                bg-[#14283e]
                 text-white
                 flex items-center
                 justify-between
@@ -463,7 +463,7 @@ useEffect(() => {
                 flex-1 overflow-y-auto
                 px-3 py-4
                 space-y-3
-                bg-[#efeae2]
+                bg-[#eef2f6]
               "
             >
               {selected.messages.map(
@@ -491,7 +491,7 @@ useEffect(() => {
                         relative
                         ${m.sender ===
                           "admin"
-                          ? "bg-[#d9fdd3] rounded-br-sm"
+                          ? "bg-[#d7f2ed] rounded-br-sm"
                           : "bg-white rounded-bl-sm"
                         }
                       `}
@@ -555,7 +555,7 @@ useEffect(() => {
             {/* INPUT */}
             <div
               className="
-                bg-[#f0f2f5]
+                bg-[#f6f8fb]
                 px-3 py-2
                 flex items-center gap-2
               "
@@ -602,7 +602,7 @@ useEffect(() => {
                 className="
                   h-12 w-12
                   rounded-full
-                  bg-[#00a884]
+                  bg-[#067476]
                   text-white
                   flex items-center
                   justify-center

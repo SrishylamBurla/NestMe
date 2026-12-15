@@ -41,3 +41,4 @@ test("stable sort and limit", () => {
   assert.deepEqual(sort,{priceValue:1,_id:1});
   assert.equal(limit,250);
 });
+test("polygon rejects malformed coordinates and emits expression",()=>{assert.throws(()=>make({polygon:"[]"}),MapQueryError);assert.throws(()=>make({polygon:"[[17,78],[17,78],[99,78]]"}),MapQueryError);assert.ok(make({polygon:"[[17.2,78.2],[17.5,78.2],[17.5,78.5]]"}).query.$and.some(x=>x.$expr));});

@@ -155,7 +155,7 @@ export default function RegisterPage() {
       <p className="text-sm text-center text-white/60 mt-4">
         Already have an account?{" "}
         <span
-          className="font-semibold text-indigo-400 cursor-pointer hover:underline"
+          className="font-semibold text-teal-400 cursor-pointer hover:underline"
           onClick={() => router.push("/login")}
         >
           Login

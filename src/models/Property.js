@@ -64,8 +64,8 @@ const propertySchema = new mongoose.Schema(
     address: String,
 
     location: {
-      lat: { type: Number },
-      lng: { type: Number },
+      lat: { type: Number, min: -90, max: 90 },
+      lng: { type: Number, min: -180, max: 180 },
     },
 
     /* ---------------- PROPERTY DETAILS ---------------- */
@@ -89,6 +89,10 @@ const propertySchema = new mongoose.Schema(
   }
 ],
 
+
+    floorPlanUrl: { type: String, default: "", maxlength: 2048 },
+    videoTourUrl: { type: String, default: "", maxlength: 2048 },
+    virtualTourUrl: { type: String, default: "", maxlength: 2048 },
 
     /* ---------------- AMENITIES ---------------- */
     amenities: {
@@ -118,7 +122,10 @@ const propertySchema = new mongoose.Schema(
 );
 
 /* -------- INDEXES -------- */
+propertySchema.index({approvalStatus:1,listingStatus:1,createdAt:-1});
+propertySchema.index({agent:1,viewsCount:-1});
 propertySchema.index({ city: 1, priceValue: 1 });
+propertySchema.index({ approvalStatus: 1, listingStatus: 1, "location.lat": 1, "location.lng": 1 });
 propertySchema.index({ listingType: 1 });
 propertySchema.index({ approvalStatus: 1 });
 propertySchema.index({ propertyType: 1 });

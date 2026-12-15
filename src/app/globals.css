@@ -242,3 +242,84 @@ body {
     padding-top: 0;
   }
 }
+/* Shared responsive and keyboard accessibility baseline. */
+html { max-width: 100%; }
+body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+img, video { max-width: 100%; }
+:where(button, a, input, select, textarea):focus-visible { outline: 2px solid #087f80; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* NestMe signature colour system: midnight, ocean, champagne. Tailwind v4. */
+@theme {
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #eef2f6;
+  --color-slate-200: #dce4eb;
+  --color-slate-300: #c4d0dc;
+  --color-slate-400: #8191a3;
+  --color-slate-500: #53677d;
+  --color-slate-600: #42566c;
+  --color-slate-700: #31475e;
+  --color-slate-800: #21364d;
+  --color-slate-900: #14283e;
+  --color-slate-950: #0b1d30;
+  --color-gray-50: #f6f8fb;
+  --color-gray-100: #eef2f6;
+  --color-gray-200: #dce4eb;
+  --color-gray-300: #c4d0dc;
+  --color-gray-400: #8191a3;
+  --color-gray-500: #53677d;
+  --color-gray-600: #42566c;
+  --color-gray-700: #31475e;
+  --color-gray-800: #21364d;
+  --color-gray-900: #14283e;
+  --color-gray-950: #0b1d30;
+  --color-teal-50: #eef9f7;
+  --color-teal-100: #d7f2ed;
+  --color-teal-200: #b4e6df;
+  --color-teal-300: #78d3c9;
+  --color-teal-400: #3cbaad;
+  --color-teal-500: #087f80;
+  --color-teal-600: #067476;
+  --color-teal-700: #006568;
+  --color-teal-800: #075357;
+  --color-teal-900: #104348;
+  --color-teal-950: #092d35;
+  --color-nestme-ink: #14283e;
+  --color-nestme-gold: #e9b76a;
+  --color-nestme-paper: #f6f8fb;
+}
+
+:root {
+  --background: #f6f8fb;
+  --foreground: #14283e;
+  --nm-primary: #067476;
+  --nm-primary-hover: #075357;
+  --nm-ink: #14283e;
+  --nm-gold: #e9b76a;
+  --nm-line: #dce4eb;
+  --nm-muted: #53677d;
+}
+@layer base {
+  body { background: var(--background); color: var(--foreground); }
+  ::selection { background: #b4e6df; color: #14283e; }
+  :where(h1,h2,h3) { letter-spacing: -.025em; }
+  :where(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid #087f80; outline-offset: 3px;
+  }
+  :where(input[type="checkbox"],input[type="radio"],input[type="range"]) { accent-color: #067476; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, a) { -webkit-tap-highlight-color: transparent; }
+  .nm-brand-action { transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+  .nm-brand-action:hover { box-shadow: 0 6px 18px #14283e20; }
+  .nm-brand-action:active { transform: translateY(1px); }
+}
+.nm-brand-header { background: linear-gradient(115deg,#14283e 0%,#0b3645 70%,#104348 100%); border-bottom: 1px solid #e9b76a55; }
+.nm-brand-sidebar { background: linear-gradient(160deg,#14283e,#0b1d30 75%); }
+.nm-brand-auth { background: radial-gradient(ellipse at 90% 10%,#104348 0%,transparent 50%), radial-gradient(ellipse at 5% 90%,#075357 0%,transparent 45%),#0b1d30; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #8191a3; }
+
+.nm-brand-header :where(a,button):focus-visible, .nm-brand-sidebar :where(a,button):focus-visible, .nm-brand-auth :where(a,button,input):focus-visible { outline-color: #e9b76a; }

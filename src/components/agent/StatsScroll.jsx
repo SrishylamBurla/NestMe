@@ -102,7 +102,7 @@ export default function StatsScroll() {
           label="Active Listings"
           value={activeListings}
           sub={`${pendingApproval} pending approval`}
-          color="bg-gradient-to-br from-blue-500 to-indigo-600"
+          color="bg-gradient-to-br from-blue-500 to-teal-700"
         />
 
         <StatCard
@@ -118,7 +118,7 @@ export default function StatsScroll() {
           label="Closed Deals"
           value={closedDeals}
           sub="Sold / Rented"
-          color="bg-gradient-to-br from-purple-500 to-pink-500"
+          color="bg-gradient-to-br from-teal-500 to-teal-700"
         />
       </div>
     </div>

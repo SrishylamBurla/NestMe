@@ -9,7 +9,7 @@ export default function PropertyOverview({
 }) {
 
   return (
-    <div className="space-y-8 mt-10">
+    <div className="min-w-0 w-full space-y-4 mt-4">
 
       {/* ================= HEADER ================= */}
 
@@ -20,14 +20,14 @@ export default function PropertyOverview({
         <div className="
 flex
 flex-col
-lg:flex-row
+2xl:flex-row
 lg:items-start
 lg:justify-between
 gap-6
 ">
 
           {/* LEFT */}
-          <div className="flex-1">
+          <div className="flex-1 min-w-0 break-words">
 
             <div className="flex flex-wrap items-center gap-3 mb-4">
 
@@ -44,16 +44,16 @@ gap-6
                 {property.listingType ===
                   "sale"
                   ? "For Sale"
-                  : "For Rent"}
+                  : property.listingType === "lease" ? "For Lease" : "For Rent"}
               </span>
 
               <span
                 className="
                 px-3 py-1
                 rounded-full
-                bg-indigo-50
-                text-indigo-700
-                border border-indigo-100
+                bg-teal-50
+                text-teal-700
+                border border-teal-100
                 text-sm font-semibold
                 "
               >
@@ -80,7 +80,7 @@ gap-6
 
               <div
                 className="
-                w-12 h-12
+                shrink-0 w-12 h-12
                 rounded-2xl
                 bg-slate-100
                 flex items-center justify-center
@@ -111,7 +111,7 @@ gap-6
           {/* PRICE */}
           <div
             className="
-            min-w-[180px]
+            w-full min-w-0 2xl:w-auto break-words
             rounded-[28px]
             bg-gradient-to-br
             from-slate-900
@@ -128,7 +128,7 @@ gap-6
             <h2
               className="
               text-4xl
-              md:text-5xl
+              md:text-4xl
               font-black
               mt-3
               "
@@ -150,9 +150,9 @@ gap-6
           className="
           grid
           grid-cols-2
-          sm:grid-cols-4
-          gap-4
-          mt-8
+          2xl:grid-cols-4
+          gap-3
+          mt-5
           "
         >
           {/* BEDS */}
@@ -163,7 +163,7 @@ gap-6
             from-slate-50
             to-white
             border border-slate-200
-            p-5
+            min-w-0 break-words p-3 sm:p-4
             hover:shadow-lg
             transition-all
             duration-300
@@ -173,12 +173,12 @@ gap-6
               className="
               w-14 h-14
               rounded-2xl
-              bg-indigo-100
+              bg-teal-100
               flex items-center justify-center
               mb-4
               "
             >
-              <span className="material-symbols-outlined text-indigo-700 text-[28px]">
+              <span className="material-symbols-outlined text-teal-700 text-[28px]">
                 bed
               </span>
             </div>
@@ -200,7 +200,7 @@ gap-6
             from-slate-50
             to-white
             border border-slate-200
-            p-5
+            min-w-0 break-words p-3 sm:p-4
             hover:shadow-lg
             transition-all
             duration-300
@@ -210,12 +210,12 @@ gap-6
               className="
               w-14 h-14
               rounded-2xl
-              bg-cyan-100
+              bg-teal-100
               flex items-center justify-center
               mb-4
               "
             >
-              <span className="material-symbols-outlined text-cyan-700 text-[28px]">
+              <span className="material-symbols-outlined text-teal-700 text-[28px]">
                 bathtub
               </span>
             </div>
@@ -237,7 +237,7 @@ gap-6
             from-slate-50
             to-white
             border border-slate-200
-            p-5
+            min-w-0 break-words p-3 sm:p-4
             hover:shadow-lg
             transition-all
             duration-300
@@ -247,12 +247,12 @@ gap-6
               className="
               w-14 h-14
               rounded-2xl
-              bg-violet-100
+              bg-teal-100
               flex items-center justify-center
               mb-4
               "
             >
-              <span className="material-symbols-outlined text-violet-700 text-[28px]">
+              <span className="material-symbols-outlined text-teal-700 text-[28px]">
                 square_foot
               </span>
             </div>
@@ -274,7 +274,7 @@ gap-6
             from-slate-50
             to-white
             border border-slate-200
-            p-5
+            min-w-0 break-words p-3 sm:p-4
             hover:shadow-lg
             transition-all
             duration-300

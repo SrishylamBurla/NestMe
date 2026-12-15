@@ -21,11 +21,11 @@ export default function PropertyAmenities({ amenities = [] }) {
 
   return (
     <div>
-      <h2 className="text-xl font-semibold mb-5 text-slate-900">
+      <h2 className="text-xl font-semibold mb-3 text-slate-900">
         Amenities
       </h2>
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2">
         {amenities.map((a) => {
           const icon = AMENITY_ICONS[a];
 
@@ -37,7 +37,7 @@ export default function PropertyAmenities({ amenities = [] }) {
                 bg-white/80
                 backdrop-blur
                 border border-slate-200
-                p-4
+                p-3
                 flex flex-col items-center justify-center
                 gap-2
                 hover:shadow-lg hover:-translate-y-1

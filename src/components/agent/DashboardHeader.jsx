@@ -32,7 +32,7 @@ export default function DashboardHeader() {
             Go to Home
           </button>
 
-          <h1 className="text-2xl text-end font-bold bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
+          <h1 className="text-2xl text-end font-bold bg-gradient-to-r from-teal-600 via-teal-600 to-teal-700 bg-clip-text text-transparent">
             Dashboard
           </h1>
         </div>

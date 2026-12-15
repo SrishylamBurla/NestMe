@@ -1,3 +1,4 @@
+import { getAuthUser } from "@/lib/getAuthUser";
 // import connectDB from "@/lib/db";
 // import { NextResponse } from "next/server";
 // import mongoose from "mongoose";
@@ -64,6 +65,8 @@ export async function GET(req, context) {
   await connectDB();
 
   const { agentId } = await context.params;
+  const authUser = await getAuthUser(req);
+  if (!authUser || (authUser.role !== "admin" && String(authUser.agentProfileId) !== String(agentId))) return NextResponse.json({message:"Forbidden"},{status:403});
 
   if (!mongoose.Types.ObjectId.isValid(agentId)) {
     return NextResponse.json(

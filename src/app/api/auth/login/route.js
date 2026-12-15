@@ -1,3 +1,5 @@
+import { emailAddress,accountActive } from "@/lib/productionRules";
+import { authRateLimit } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -9,25 +11,27 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const { email, password } = await req.json();
+    const { email:rawEmail, password } = await req.json();
+    const email=emailAddress(rawEmail);
 
-    if (!email || !password) {
+    if (!email || typeof password!=="string" || !password || Buffer.byteLength(password)>72) {
       return NextResponse.json(
         { message: "Email and password required" },
         { status: 400 },
       );
     }
 
+    const limited=await authRateLimit(req,"login",email); if(limited)return limited;
     const user = await User.findOne({ email });
 
-    if (!user) {
+    if (!accountActive(user)) {
       return NextResponse.json(
         { message: "Invalid credentials" },
         { status: 401 },
       );
     }
 
-    if (user.loginProvider === "google" && !user.password) {
+    if (!user.password) {
       return NextResponse.json(
         {
           message:
@@ -95,8 +99,7 @@ export async function POST(req) {
 
     return NextResponse.json(
       {
-        message: error.message,
-        stack: error.stack,
+        message: "Login failed",
       },
       { status: 500 },
     );

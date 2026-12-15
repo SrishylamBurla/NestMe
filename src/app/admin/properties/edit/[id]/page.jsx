@@ -1,7 +1,10 @@
 "use client";
+import { propertyFormData } from "@/lib/propertyValidation";
 
 import { useGetMeQuery } from "@/store/services/authApi";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const MapPicker = dynamic(() => import("@/components/MapPicker"), {ssr:false});
 import { useParams, useRouter } from "next/navigation";
 import {
   useGetPropertyByIdQuery,
@@ -25,7 +28,7 @@ export default function EditPropertyPage() {
   // ✅ FIX: safe access
   const listingType = form?.listingType || "sale";
 
-  const { data } = useGetMeQuery();
+  const { data, isLoading: authLoading } = useGetMeQuery();
 
   const user = data?.user;
   useEffect(() => {
@@ -54,8 +57,8 @@ export default function EditPropertyPage() {
         address: p.address || "",
         city: p.city || "",
         state: p.state || "",
-        lat: p.location?.lat || "",
-        lng: p.location?.lng || "",
+        lat: p.location?.lat ?? "",
+        lng: p.location?.lng ?? "",
         amenities: p.amenities || [],
         images:
           p.images?.length
@@ -66,7 +69,7 @@ export default function EditPropertyPage() {
     });
   }, [property]);
 
-  if (isLoading || !form) return <p className="p-4">Loading property...</p>;
+  if (isLoading || authLoading || !form) return <p className="p-4">Loading property...</p>;
   if (user?.role !== "admin") return <p>Unauthorized</p>;
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -81,72 +84,18 @@ export default function EditPropertyPage() {
   };
 
   const submitHandler = async () => {
-    const formData = new FormData();
-
-    formData.append("title", form.title);
-    formData.append("description", form.description);
-    formData.append("propertyType", form.propertyType);
-    formData.append("listingType", form.listingType);
-    formData.append(
-      "listingStatus",
-      form.listingStatus || "available"
-    );
-    formData.append("priceLabel", form.priceLabel);
-    formData.append("priceValue", form.priceValue);
-    formData.append("pricePerSqFt", form.pricePerSqFt);
-
-    formData.append("beds", form.beds);
-    formData.append("baths", form.baths);
-    formData.append("areaSqFt", form.areaSqFt);
-
-    formData.append("furnishing", form.furnishing);
-    formData.append("facing", form.facing);
-
-    formData.append("address", form.address);
-    formData.append("city", form.city);
-    formData.append("state", form.state);
-
-    formData.append("lat", form.lat);
-    formData.append("lng", form.lng);
-
-    form.amenities.forEach((a) => {
-      formData.append("amenities[]", a);
-    });
-
-    form.images.forEach((img) => {
-
-      // Existing Cloudinary image
-      if (typeof img === "string") {
-
-        formData.append(
-          "images",
-          JSON.stringify({
-            url: img,
-          })
-        );
-
-      }
-
-      // Newly selected File
-      else {
-
-        formData.append(
-          "images",
-          img
-        );
-      }
-    });
-
-    await updateProperty({
-      id,
-      data: formData,
-    }).unwrap();
-    toast.success("Property updated successfully");
-    router.push("/admin/properties");
+    try {
+      const data = propertyFormData(form, form.images);
+      await updateProperty({id, data}).unwrap();
+      alert("Property updated successfully");
+      router.push("/admin/properties");
+    } catch (error) {
+      alert(error?.data?.message || error.message || "Unable to update property");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f8f7] flex justify-center">
+    <div className="min-h-screen bg-[#f6f8fb] flex justify-center">
       <div className="w-full max-w-[1100px] flex flex-col">
         {/* HEADER */}
         <div className="sticky top-0 z-50 bg-white border-b">
@@ -302,20 +251,21 @@ export default function EditPropertyPage() {
                   <Input
                     label="Latitude"
                     placeholder="17.3850"
-                    value={form.lat.toFixed(3)}
+                    value={form.lat}
                     onChange={(e) => update("lat", e.target.value)}
                   />
                   <Input
                     label="Longitude"
                     placeholder="78.4867"
-                    value={form.lng.toFixed(3)}
+                    value={form.lng}
                     onChange={(e) => update("lng", e.target.value)}
                   />
                 </div>
               </Section>
 
-              {/* <Section title="Pin Location">
+              <Section title="Pin Location">
                 <MapPicker
+                  initialPosition={{lat:form.lat,lng:form.lng}}
                   onSelect={({ lat, lng }) => {
                     update("lat", lat);
                     update("lng", lng);
@@ -326,7 +276,7 @@ export default function EditPropertyPage() {
                   <Input label="Latitude" value={form.lat} readOnly />
                   <Input label="Longitude" value={form.lng} readOnly />
                 </div>
-              </Section> */}
+              </Section>
 
               {/* AMENITIES */}
               <Section title="Amenities">
@@ -336,7 +286,7 @@ export default function EditPropertyPage() {
                       key={a}
                       onClick={() => toggleAmenity(a)}
                       className={`px-4 py-2 rounded-full border font-bold ${form.amenities.includes(a)
-                        ? "bg-black text-white"
+                        ? "bg-teal-700 text-white"
                         : "bg-white"
                         }`}
                     >
@@ -397,7 +347,7 @@ export default function EditPropertyPage() {
         <div className="lg:hidden sticky bottom-0 bg-white border-t p-4">
           <button
             onClick={submitHandler}
-            className="w-full h-12 bg-black text-white rounded-xl font-bold"
+            className="w-full h-12 bg-teal-700 text-white rounded-xl font-bold"
           >
             Save Property
           </button>

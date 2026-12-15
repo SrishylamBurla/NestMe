@@ -1,5 +1,6 @@
 
 "use client";
+import { validatePropertyForm } from "@/lib/propertyValidation";
 
 import { useEffect, useState } from "react";
 
@@ -25,7 +26,6 @@ const PROPERTY_TYPES = [
   "apartment",
   "villa",
   "plot",
-  "independent_house",
   "commercial",
 ];
 
@@ -39,15 +39,13 @@ const PROPERTY_STATUS = [
   "available",
   "sold",
   "rented",
-  "leased",
-  "under_review",
 ];
 
 
 const FURNISHING_OPTIONS = [
   "full",
   "semi",
-  "unfurnished",
+  "none",
 ];
 
 const FACING_OPTIONS = [
@@ -210,8 +208,8 @@ export default function EditPropertyPage() {
         state:
           p.state || "",
 
-        lat: Number(p.location?.lat) || 17.385,
-        lng: Number(p.location?.lng) || 78.4867,
+        lat: p.location?.lat ?? "",
+        lng: p.location?.lng ?? "",
 
         amenities:
           p.amenities || [],
@@ -266,6 +264,7 @@ export default function EditPropertyPage() {
   // =========================
   const submitHandler = async (e) => {
     e.preventDefault();
+    try { validatePropertyForm(form); } catch (error) { alert(error.message); return; }
 
     try {
 
@@ -296,19 +295,7 @@ export default function EditPropertyPage() {
         }
       );
 
-      // =========================
-      // LOCATION
-      // =========================
 
-      formData.append(
-        "lat",
-        form.lat
-      );
-
-      formData.append(
-        "lng",
-        form.lng
-      );
 
       // =========================
       // IMAGES
@@ -356,7 +343,7 @@ export default function EditPropertyPage() {
       console.error(err);
 
       alert(
-        "Failed to update property"
+        err?.data?.message || "Failed to update property"
       );
     }
   };
@@ -998,8 +985,8 @@ export default function EditPropertyPage() {
 
             <MapPicker
               initialPosition={{
-                lat: Number(form.lat) || 17.385,
-                lng: Number(form.lng) || 78.4867,
+                lat: form.lat,
+                lng: form.lng,
               }}
               onSelect={({
                 lat,
@@ -1168,7 +1155,7 @@ export default function EditPropertyPage() {
                         transition
 
                         ${active
-                            ? "bg-black text-white"
+                            ? "bg-teal-700 text-white"
                             : "bg-slate-100 text-slate-700"
                           }
                         `}

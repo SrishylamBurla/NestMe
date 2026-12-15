@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="min-h-[65vh] grid place-items-center p-6"><section className="max-w-md text-center"><span className="font-bold text-teal-700">404 · NestMe</span><h1 className="text-4xl font-bold mt-3">This page has moved on.</h1><p className="text-slate-500 mt-3">Find your next address instead.</p><Link href="/explore" className="inline-block mt-6 bg-teal-700 text-white rounded-xl px-6 py-3">Explore properties</Link></section></main>;}

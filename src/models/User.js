@@ -74,7 +74,7 @@ const userSchema = new mongoose.Schema(
 
     loginProvider: {
       type: String,
-      enum: ["email", "google"],
+      enum: ["email", "google", "phone"],
       default: "email",
     },
 

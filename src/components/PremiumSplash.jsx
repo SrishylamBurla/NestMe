@@ -6,17 +6,17 @@ import Loader from "./Loader";
 
 export default function PremiumSplash() {
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#020617] text-white">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#0b1d30] text-white">
 
       {/* ===== Premium Gradient Background ===== */}
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-950 via-black to-cyan-950 opacity-95" />
+      <div className="absolute inset-0 bg-gradient-to-br from-teal-950 via-black to-teal-950 opacity-95" />
 
       {/* ===== Subtle Noise Overlay (optional premium feel) ===== */}
       {/* <div className="absolute inset-0 opacity-[0.04] bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" /> */}
 
       {/* ===== Floating Glow Orbs ===== */}
-      <div className="absolute w-[700px] h-[700px] bg-indigo-500/20 rounded-full blur-[160px] animate-orb1" />
-      <div className="absolute w-[550px] h-[550px] bg-cyan-400/20 rounded-full blur-[140px] animate-orb2" />
+      <div className="absolute w-[700px] h-[700px] bg-teal-500/20 rounded-full blur-[160px] animate-orb1" />
+      <div className="absolute w-[550px] h-[550px] bg-teal-400/20 rounded-full blur-[140px] animate-orb2" />
 
       {/* ===== Center Content ===== */}
       <div className="relative text-center px-6 space-y-2">
@@ -34,7 +34,7 @@ export default function PremiumSplash() {
 
         {/* ===== Brand Name ===== */}
         <h1 className="text-5xl md:text-5xl font-bold tracking-tight animate-logoReveal">
-          nestme<span className="text-indigo-400">.in</span>
+          nestme<span className="text-teal-400">.in</span>
         </h1>
 
 

@@ -1,6 +1,9 @@
 "use client";
+import { propertyFormData } from "@/lib/propertyValidation";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
+const MapPicker = dynamic(() => import("@/components/MapPicker"), {ssr:false});
 import { useParams, useRouter } from "next/navigation";
 import { useGetMeQuery } from "@/store/services/authApi";
 import {
@@ -35,6 +38,7 @@ export default function EditPropertyPage() {
         title: p.title || "",
         description: p.description || "",
         propertyType: p.propertyType || "apartment",
+        listingStatus: p.listingStatus || "available",
         priceLabel: p.priceLabel || "",
         priceValue: p.priceValue || "",
         pricePerSqFt: p.pricePerSqFt || "",
@@ -46,8 +50,8 @@ export default function EditPropertyPage() {
         address: p.address || "",
         city: p.city || "",
         state: p.state || "",
-        lat: Number(p.location?.lat) || "",
-        lng: Number(p.location?.lng) || "",
+        lat: p.location?.lat ?? "",
+        lng: p.location?.lng ?? "",
         amenities: p.amenities || [],
         images: p.images?.length ? p.images : [""],
         listingType: p.listingType || "sale",
@@ -69,29 +73,18 @@ export default function EditPropertyPage() {
   };
 
   const submitHandler = async () => {
-    const payload = {
-      ...form,
-      listingType: form.listingType || "sale", // Ensure listingType is included
-      status: "pending",
-      priceValue: Number(form.priceValue),
-      location: {
-        lat: form.lat ? Number(form.lat) : null,
-        lng: form.lng ? Number(form.lng) : null,
-      },
-      images: form.images.filter(Boolean),
-    };
-
-    await updateProperty({ id, ...payload }).unwrap();
-    alert("Updated. Awaiting admin approval.");
-    if (user.role === "agent") {
-      router.push(`/agents/${user.agentProfileId}/properties`);
-    } else {
-      router.push("/my-properties");
+    try {
+      const data = propertyFormData(form, form.images);
+      await updateProperty({id, data}).unwrap();
+      alert("Property updated successfully");
+      router.back();
+    } catch (error) {
+      alert(error?.data?.message || error.message || "Unable to update property");
     }
   };
 
   return (
-    <div className="min-h-screen mobile-safe-top bg-[#f6f8f7] flex justify-center">
+    <div className="min-h-screen mobile-safe-top bg-[#f6f8fb] flex justify-center">
       <div className="w-full max-w-[1100px] flex flex-col">
         {/* HEADER */}
         <div className="sticky top-0 z-50 bg-white border-b">
@@ -238,8 +231,9 @@ export default function EditPropertyPage() {
                 </div>
               </Section>
 
-              {/* <Section title="Pin Location">
+              <Section title="Pin Location">
                 <MapPicker
+                  initialPosition={{lat:form.lat,lng:form.lng}}
                   onSelect={({ lat, lng }) => {
                     update("lat", lat);
                     update("lng", lng);
@@ -250,7 +244,7 @@ export default function EditPropertyPage() {
                   <Input label="Latitude" value={form.lat} readOnly />
                   <Input label="Longitude" value={form.lng} readOnly />
                 </div>
-              </Section> */}
+              </Section>
 
               {/* AMENITIES */}
               <Section title="Amenities">
@@ -260,7 +254,7 @@ export default function EditPropertyPage() {
                       key={a}
                       onClick={() => toggleAmenity(a)}
                       className={`px-4 py-2 rounded-full border font-bold ${form.amenities.includes(a)
-                          ? "bg-black text-white"
+                          ? "bg-teal-700 text-white"
                           : "bg-white"
                         }`}
                     >
@@ -321,7 +315,7 @@ export default function EditPropertyPage() {
         <div className="lg:hidden sticky bottom-0 bg-white border-t p-4">
           <button
             onClick={submitHandler}
-            className="w-full h-12 bg-black text-white rounded-xl font-bold"
+            className="w-full h-12 bg-teal-700 text-white rounded-xl font-bold"
           >
             Save Property
           </button>

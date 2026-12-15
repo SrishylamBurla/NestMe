@@ -173,7 +173,7 @@ useEffect(() => {
   return (
     <div className="fixed bottom-0 right-0 w-full h-[100dvh] sm:bottom-20 sm:right-6 sm:w-80 sm:h-[500px] z-[999] bg-white rounded-none sm:rounded-2xl flex flex-col overflow-hidden shadow-lg">
       {/* Header */}
-      <div className="text-white bg-gradient-to-r from-violet-800 to-pink-800 p-3 flex justify-between items-center">
+      <div className="text-white bg-gradient-to-r from-teal-800 to-teal-800 p-3 flex justify-between items-center">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-2xl bg-white text-black flex items-center justify-center font-bold">
             S
@@ -199,7 +199,7 @@ useEffect(() => {
           <div className="h-full flex items-center justify-center mt-3">
             <div className="max-w-sm text-center">
 
-              {/* <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center shadow-lg mx-auto mb-5">
+              {/* <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-teal-600 via-teal-600 to-teal-700 flex items-center justify-center shadow-lg mx-auto mb-5">
                 <span className="text-4xl">💬</span>
               </div>
 
@@ -239,7 +239,7 @@ useEffect(() => {
 
                 </div>
 
-                <div className="mt-5 bg-indigo-50 border border-indigo-100 rounded-2xl p-4 text-sm text-indigo-700">
+                <div className="mt-5 bg-teal-50 border border-teal-100 rounded-2xl p-4 text-sm text-teal-700">
                   Please describe your issue clearly and our support team will get back to you shortly.
                 </div>
               </div>
@@ -257,7 +257,7 @@ useEffect(() => {
           >
             <div
               className={`max-w-[80%] px-3 py-2 rounded-2xl text-sm shadow-sm ${msg.sender === "user"
-                  ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-br-md"
+                  ? "bg-gradient-to-r from-teal-600 to-teal-700 text-white rounded-br-md"
                   : "bg-white border border-slate-200 text-slate-800 rounded-bl-md"
                 }`}
             >
@@ -281,7 +281,7 @@ useEffect(() => {
         <div ref={bottomRef}></div>
       </div>
       {/* Input */}
-      <div className="p-2 bg-gradient-to-br from-indigo-200 via-purple-200 to-pink-200 flex items-center gap-2">
+      <div className="p-2 bg-gradient-to-br from-slate-100 via-teal-50 to-slate-100 flex items-center gap-2">
         <label className="cursor-pointer text-lg">
           <Image src="/icons/attach.png" alt="Attach" className="w-5 h-5" />
           <input

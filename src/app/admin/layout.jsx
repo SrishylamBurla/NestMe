@@ -81,7 +81,7 @@ export default function AdminLayout({ children }) {
         className={`
           fixed lg:sticky top-0 left-0
           h-screen w-72
-          bg-[#020617]
+          nm-brand-sidebar
           border-r border-white/10
           z-50
           transition-transform duration-300
@@ -106,7 +106,7 @@ export default function AdminLayout({ children }) {
                 </Link>
 
                 <div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-300">
                     NestMe
                   </p>
 
@@ -118,7 +118,7 @@ export default function AdminLayout({ children }) {
               </div>
 
               <button
-                className="lg:hidden"
+                className="lg:hidden text-white"
                 onClick={() => setOpen(false)}
               >
                 <X size={22} />
@@ -146,7 +146,7 @@ export default function AdminLayout({ children }) {
                     transition-all
                     ${
                       active
-                        ? "bg-yellow-400 text-black shadow-lg"
+                        ? "bg-teal-600 text-white shadow-lg"
                         : "text-slate-300 hover:bg-white/10 hover:text-white"
                     }
                   `}
@@ -165,7 +165,7 @@ export default function AdminLayout({ children }) {
           {/* Footer */}
           {/* <div className="p-4 border-t border-white/10">
             <div className="rounded-xl bg-white/5 p-3">
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-300">
                 NestMe Admin
               </p>
 

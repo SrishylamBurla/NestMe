@@ -215,7 +215,7 @@ export default function AdminSubscriptionsPage() {
               text-sm font-medium
               transition
               ${filter === tab
-                ? "bg-black text-white"
+                ? "bg-teal-700 text-white"
                 : "bg-white border border-gray-300 hover:bg-gray-100"
               }
             `}

@@ -48,7 +48,7 @@ const { user } = useAuth()
               label="Properties"
               value={agentStats?.propertiesCount ?? 0}
               icon="home"
-              color="from-indigo-500 to-blue-600"
+              color="from-teal-500 to-blue-600"
             />
             <StatCard
               label="Leads"
@@ -60,7 +60,7 @@ const { user } = useAuth()
               label="Views"
               value={agentStats?.viewsCount ?? 0}
               icon="visibility"
-              color="from-purple-500 to-pink-500"
+              color="from-teal-500 to-teal-700"
             />
           </>
         )}
@@ -68,9 +68,9 @@ const { user } = useAuth()
         {/* ADMIN */}
         {role === "admin" && (
           <>
-            <StatCard label="Users" value={adminStats?.users ?? 0} icon="person" color="from-indigo-500 to-blue-600" />
+            <StatCard label="Users" value={adminStats?.users ?? 0} icon="person" color="from-teal-500 to-blue-600" />
             <StatCard label="Properties" value={adminStats?.properties ?? 0} icon="home" color="from-emerald-500 to-green-600" />
-            <StatCard label="Leads" value={adminStats?.leads ?? 0} icon="group" color="from-purple-500 to-pink-500" />
+            <StatCard label="Leads" value={adminStats?.leads ?? 0} icon="group" color="from-teal-500 to-teal-700" />
           </>
         )}
       </div>
@@ -79,7 +79,7 @@ const { user } = useAuth()
       {role === "agent" && agentStats && (
         <>
           {/* GROWTH CARD */}
-          <div className="bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-2xl p-5 shadow-lg">
+          <div className="bg-gradient-to-br from-teal-600 to-teal-700 text-white rounded-2xl p-5 shadow-lg">
             <div className="flex justify-between items-center mb-3">
               <h3 className="text-sm opacity-80">Lead Growth</h3>
               <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
@@ -121,7 +121,7 @@ const { user } = useAuth()
                     {agentStats.topProperty.title}
                   </p>
 
-                  <p className="text-indigo-600 font-bold text-sm">
+                  <p className="text-teal-600 font-bold text-sm">
                     ₹{agentStats.topProperty.priceValue?.toLocaleString()}
                   </p>
 

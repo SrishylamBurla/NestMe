@@ -80,7 +80,7 @@ export default function AgentPropertiesPage() {
   }
 
   return (
-    <section className="min-h-screen  mobile-safe-top bg-gradient-to-br from-indigo-200 via-violet-200 to-purple-200 px-4 pb-4">
+    <section className="min-h-screen  mobile-safe-top bg-gradient-to-br from-slate-100 via-teal-50 to-slate-100 px-4 pb-4">
       <div className="max-w-7xl mx-auto space-y-3">
 
         {/* HEADER */}
@@ -92,7 +92,7 @@ export default function AgentPropertiesPage() {
             <ChevronLeft className="w-5 h-5" />
           </Link>
 
-          <h1 className="text-2xl font-bold text-center text-indigo-600">
+          <h1 className="text-2xl font-bold text-center text-teal-600">
             My Properties
           </h1>
 
@@ -132,7 +132,7 @@ export default function AgentPropertiesPage() {
               onClick={() => setFilter(status)}
               className={`px-2 py-1 rounded-lg ${
                 filter === status
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-teal-600 text-white"
                   : "bg-gray-50 text-gray-700 hover:bg-gray-200"
               }`}
             >

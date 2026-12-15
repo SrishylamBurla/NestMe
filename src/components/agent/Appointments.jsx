@@ -26,7 +26,7 @@ export default function Appointments() {
       {/* List */}
       <div className="space-y-4">
         {data?.appointments?.length === 0 && (
-          <div className="bg-white dark:bg-[#1c2936] rounded-xl p-6 text-center text-gray-500 shadow-sm">
+          <div className="bg-white dark:bg-[#21364d] rounded-xl p-6 text-center text-gray-500 shadow-sm">
             No upcoming appointments
           </div>
         )}
@@ -34,7 +34,7 @@ export default function Appointments() {
         {data?.appointments?.map((a) => (
           <div
             key={a._id}
-            className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl p-4 sm:p-5 bg-white dark:bg-[#1c2936] border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-md transition"
+            className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-xl p-4 sm:p-5 bg-white dark:bg-[#21364d] border border-gray-100 dark:border-gray-800 shadow-sm hover:shadow-md transition"
           >
             {/* Time Block */}
             <div className="flex sm:flex-col items-center sm:items-start justify-between sm:justify-center min-w-[80px]">

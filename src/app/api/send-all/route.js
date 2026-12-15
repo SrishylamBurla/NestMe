@@ -1,8 +1,11 @@
+import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 
 export async function POST(req) {
+  const authUser = await getAuthUser(req);
+  if (!authUser || authUser.role !== "admin") return NextResponse.json({message:"Forbidden"},{status:403});
   await connectDB();
 
   const { title, body, url } = await req.json();

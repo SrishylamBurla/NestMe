@@ -27,7 +27,7 @@
 //             <div
 //               className="
 //   w-64
-//   bg-gradient-to-br from-white to-purple-50
+//   bg-gradient-to-br from-white to-teal-50
 //   rounded-3xl
 //   shadow-md
 //   hover:shadow-2xl
@@ -46,7 +46,7 @@
 //                   })`,
 //                 }}
 //               >
-//                 <span className="absolute top-3 left-3 text-[10px] px-3 py-1 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 text-white font-bold">
+//                 <span className="absolute top-3 left-3 text-[10px] px-3 py-1 rounded-full bg-gradient-to-r from-teal-500 to-teal-700 text-white font-bold">
 //                   {p.listingType === "rent" ? "For Rent" : "For Sale"}
 //                 </span>
 //               </div>
@@ -55,7 +55,7 @@
 //               <div className="p-3 space-y-1">
 //                 <p className="font-semibold truncate">{p.title}</p>
 
-//                 <p className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-pink-500 font-bold">
+//                 <p className="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-teal-700 font-bold">
 //                   ₹ {p.priceLabel?.toLocaleString()}
 //                 </p>
 
@@ -177,9 +177,9 @@ export default function SimilarProperties({
             h-full
             rounded-full
             bg-gradient-to-r
-            from-indigo-500
-            via-violet-500
-            to-fuchsia-500
+            from-teal-500
+            via-teal-600
+            to-teal-700
             transition-all
             duration-300
             "

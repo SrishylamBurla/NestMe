@@ -203,7 +203,7 @@ export default function PropertiesTable({
               {/* VIEW */}
               <Link
                 href={`/properties/${property._id}`}
-                className="flex items-center justify-center py-3 rounded-xl bg-black text-white"
+                className="flex items-center justify-center py-3 rounded-xl bg-teal-700 text-white"
               >
                 <Eye size={18} />
               </Link>

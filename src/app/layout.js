@@ -1,20 +1,19 @@
-
 import "./globals.css";
+import {siteUrl,safeJsonLd} from "@/lib/seo";
 import { Providers } from "./Providers";
 import { Toaster } from "react-hot-toast";
-import { Spline_Sans } from "next/font/google";
+
 import AuthProvider from "@/components/AuthProvider";
 import { SocketProvider } from "@/context/SocketProvider";
 import Script from "next/script";
 
-const spline = Spline_Sans({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-});
+
 
 export const metadata = {
-  title: "NestMe",
-  description: "Find your perfect home",
+  metadataBase:new URL(siteUrl()),
+  title:{default:"NestMe | Find your next property",template:"%s | NestMe"},
+  description:"Explore homes, plots and commercial property for sale, rent and lease. Compare listings, search on the map and arrange property visits with NestMe.",
+  openGraph:{type:"website",siteName:"NestMe",locale:"en_IN",title:"NestMe | Find your next property",description:"Find, compare and shortlist properties across India."},
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
@@ -24,7 +23,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#f2f4f3",
+  themeColor: "#14283e",
 };
 
 export default function RootLayout({ children }) {
@@ -43,8 +42,9 @@ export default function RootLayout({ children }) {
       </head>
 
       <body
-        className={`${spline.className} bg-[#F2F4F3] text-gray-900 antialiased`}
+        className="bg-slate-50 text-slate-900 antialiased"
       >
+        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd({"@context":"https://schema.org","@type":"Organization",name:"NestMe",url:siteUrl(),logo:`${siteUrl()}/icons/icon-192.png`})}} />
         <Providers>
           <SocketProvider>
             <AuthProvider>

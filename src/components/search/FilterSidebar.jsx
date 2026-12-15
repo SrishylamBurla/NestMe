@@ -98,7 +98,7 @@ function FilterChip({ active, children, onClick }) {
       onClick={onClick}
       className={`px-3 py-1.5 rounded-full border text-sm ${
         active
-          ? "bg-black text-white border-black"
+          ? "bg-teal-700 text-white border-black"
           : "border-gray-300 hover:bg-gray-100"
       }`}
     >

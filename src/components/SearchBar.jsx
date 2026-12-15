@@ -37,7 +37,7 @@ export default function SearchBar() {
             material-symbols-outlined
             absolute left-5 top-1/2 -translate-y-1/2
             text-gray-400
-            group-hover:text-indigo-600
+            group-hover:text-teal-600
             transition
           ">
             <Search />
@@ -65,7 +65,7 @@ export default function SearchBar() {
         <div className="
           absolute inset-0
           rounded-2xl
-          bg-indigo-500/5
+          bg-teal-500/5
           blur-xl
           opacity-0
           group-hover:opacity-100

@@ -1,0 +1,14 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {escapeRegex,integer,emailAddress,accountActive,validUpload,uploadSignature,rateWindow,monthKeys,statusCounts,percentage} from "../src/lib/productionRules.js";
+import {propertyMeta,safeJsonLd,cleanText} from "../src/lib/seo.js";
+test("regex searches are literal",()=>{assert.equal(new RegExp(escapeRegex("a.*(b)")).test("a.*(b)"),true);assert.equal(new RegExp(escapeRegex("a.*(b)")).test("axxb"),false);});
+test("pagination remains bounded",()=>{assert.equal(integer(null,8,1,20),8);assert.equal(integer("-2",8,1,20),1);assert.equal(integer("99",8,1,20),20);assert.equal(integer("NaN",8,1,20),8);});
+test("email must be a scalar valid address",()=>{assert.equal(emailAddress("User@Example.com"),"user@example.com");assert.equal(emailAddress({$ne:null}),null);});
+test("suspended and deleted accounts denied",()=>{assert.equal(accountActive({accountStatus:"suspended"}),false);assert.equal(accountActive({accountStatus:"deleted"}),false);assert.equal(accountActive({}),true);assert.equal(accountActive(null),false);});
+test("file type, size and magic bytes",()=>{assert.equal(validUpload({type:"image/svg+xml",size:10,arrayBuffer(){}}),false);assert.equal(validUpload({type:"image/png",size:6*1024*1024,arrayBuffer(){}}),false);assert.equal(uploadSignature(Buffer.from("%PDF-test"),"application/pdf"),true);assert.equal(uploadSignature(Buffer.from("not png"),"image/png"),false);});
+test("rate window stable",()=>{assert.equal(rateWindow(899999,900),0);assert.equal(rateWindow(900000,900),1);});
+test("IST monthly grouping rolls year",()=>{assert.deepEqual(monthKeys(new Date("2026-12-31T19:00:00Z"),3),["2026-11","2026-12","2027-01"]);});
+test("analytics rates handle empty datasets",()=>{assert.equal(percentage(1,3),33.3);assert.equal(percentage(0,0),0);assert.deepEqual(statusCounts([{_id:"closed",count:2}]),{closed:2});});
+test("SEO excludes unapproved and unavailable properties",()=>{assert.equal(propertyMeta({approvalStatus:"pending",listingStatus:"available"}).robots.index,false);assert.equal(propertyMeta({approvalStatus:"approved",listingStatus:"sold"}).robots.index,false);});
+test("SEO canonical and JSON script safe",()=>{const m=propertyMeta({_id:"abc",title:"Home",city:"Hyderabad",approvalStatus:"approved",listingStatus:"available"},"https://nestme.in");assert.equal(m.alternates.canonical,"https://nestme.in/properties/abc");assert.equal(safeJsonLd({text:"</script>"}).includes("<"),false);assert.equal(cleanText("<b>Hello</b>"),"Hello");});

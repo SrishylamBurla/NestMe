@@ -87,7 +87,7 @@ export default function SavedPropertyCard({ property }) {
           </div>
 
           <Link href={`/properties/${property._id}`}>
-            <h3 className="text-sm sm:text-base font-semibold text-slate-800 truncate group-hover:text-indigo-600 transition">
+            <h3 className="text-sm sm:text-base font-semibold text-slate-800 truncate group-hover:text-teal-600 transition">
               {property.title}
             </h3>
           </Link>
