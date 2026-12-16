@@ -52,18 +52,19 @@ export default function PropertiesContent() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-100 via-white to-teal-100 mobile-safe-top">
-      <div className="max-w-7xl mx-auto px-2 md:px-4 pt-4 pb-10 space-y-6">
+      <div className="max-w-7xl mx-auto px-2 md:px-4 pt-2 md:pt-4 pb-10 space-y-4 md:space-y-6">
         {/* HEADER */}
-        <div className="space-y-6">
-          <div className="flex gap-4">
+        <div className="space-y-3 md:space-y-6">
+          <div className="flex items-center gap-2 md:items-start md:gap-4">
             <button
               onClick={() => (window.location.href = "/")}
-              className="w-10 h-10 rounded-full hover:bg-slate-200 transition flex items-center justify-center"
+              aria-label="Back to home"
+              className="w-10 h-10 shrink-0 rounded-full hover:bg-slate-200 transition flex items-center justify-center"
             >
               <ChevronLeft className="w-5 h-5 text-slate-700" />
             </button>
-            <div>
-              <h1 className="text-3xl font-sans font-bold text-slate-800">
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-3xl font-sans font-bold text-slate-800">
                 Explore Properties
               </h1>
               <p className="text-slate-500 text-sm">
@@ -79,7 +80,7 @@ export default function PropertiesContent() {
               placeholder="Search title..."
               defaultValue={q}
               onChange={(e) => updateQuery("q", e.target.value)}
-              className="h-10 px-4 rounded-xl border border-slate-300 outline-none"
+              className="h-10 min-w-0 px-3 md:px-4 rounded-xl border border-slate-300 outline-none"
             />
 
             <input
@@ -87,13 +88,13 @@ export default function PropertiesContent() {
               placeholder="Filter by city"
               defaultValue={city}
               onChange={(e) => updateQuery("city", e.target.value)}
-              className="h-10 px-4 rounded-xl border border-slate-300 outline-none"
+              className="h-10 min-w-0 px-3 md:px-4 rounded-xl border border-slate-300 outline-none"
             />
 
             <select
               value={sort}
               onChange={(e) => updateQuery("sort", e.target.value)}
-              className="h-10 px-4 py-2 rounded-xl border border-slate-300 bg-white"
+              className="h-10 min-w-0 px-3 md:px-4 py-2 rounded-xl border border-slate-300 bg-white"
             >
               <option value="latest">Latest</option>
               <option value="oldest">Oldest</option>

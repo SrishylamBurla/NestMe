@@ -281,3 +281,19 @@ a.cityCard:hover { border-color: var(--brand); }
 .shell > footer { background: #eef2f6; }
 .shell > footer h2 { color: #14283e; }
 .shell > footer > div:last-child { background: #14283e; }
+
+/* Home: compact sticky header and first fold on phones only. */
+@media (max-width: 767.98px) {
+ .shell > header {
+  padding-inline: 12px;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 6px) 6px;
+  min-height: calc(env(safe-area-inset-top, 0px) + 56px);
+ }
+ .quickNav > div {
+  min-height: 44px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+ }
+ .quickNav > div::-webkit-scrollbar { display: none; }
+ .hero { padding-top: 12px; }
+}
