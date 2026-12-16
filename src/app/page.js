@@ -108,7 +108,7 @@ function PropertyCard({ property }) {
   const label = purposes.find(t => t.value === property.listingType)?.label || "Listing";
   return <article className={styles.propertyCard}>
     <Link href={`/properties/${property._id}`} className={styles.cardPhoto}>
-      {image ? <img src={image} alt={property.title || "Property"} loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <div className={styles.noPhoto}><Icon name="home_work" /><span>Photo unavailable</span></div>}
+      {image ? <Image src={image} alt={property.title || "Property"} width={640} height={400} unoptimized loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <div className={styles.noPhoto}><Icon name="home_work" /><span>Photo unavailable</span></div>}
       <span className={styles.listingBadge}>{label}</span>
       <span className={styles.photoArrow}><Icon name="arrow_outward" /></span>
     </Link>

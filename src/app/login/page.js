@@ -2,7 +2,7 @@
 export const dynamic = "force-dynamic";
 import { useLoginMutation } from "@/store/services/authApi";
 import { useRouter } from "next/navigation";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import AuthLayout from "@/components/AuthLayout";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
@@ -47,7 +47,7 @@ export default function LoginPage() {
     if (user) {
       router.replace("/");
     }
-  }, [user]);
+  }, [user, router]);
 
   useEffect(() => {
     initAuth();
@@ -111,7 +111,10 @@ export default function LoginPage() {
   };
 
   // ================= VERIFY OTP =================
-  const verifyOtp = async () => {
+  const verifyingOtp = useRef(false);
+  const verifyOtp = useCallback(async () => {
+    if (!confirm || otp.some((digit) => digit === "") || verifyingOtp.current) return;
+    verifyingOtp.current = true;
     try {
       const finalCode = otp.join("");
       const result = await confirm.confirm(finalCode);
@@ -129,10 +132,7 @@ export default function LoginPage() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({
-          phone,
-          email: savedEmail || undefined,
-        }),
+        body: JSON.stringify({ idToken: await result.user.getIdToken() }),
       });
 
       const data = await res.json();
@@ -145,8 +145,10 @@ export default function LoginPage() {
       router.push("/");
     } catch (err) {
       console.error(err);
+    } finally {
+      verifyingOtp.current = false;
     }
-  };
+  }, [confirm, otp, dispatch, router]);
 
   // ================= GOOGLE LOGIN =================
 
@@ -169,7 +171,10 @@ export default function LoginPage() {
 
       const user = result.user;
 
-      window.location.href = `/api/auth/google-login?email=${user.email}&name=${user.displayName}&image=${user.photoURL}`;
+      const res=await fetch("/api/auth/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await user.getIdToken()})});
+      if(!res.ok)throw new Error((await res.json()).message);
+      dispatch(authApi.util.resetApiState());
+      router.push("/");
 
     } catch (err) {
       if (err.code === "auth/popup-closed-by-user") return;
@@ -194,15 +199,15 @@ export default function LoginPage() {
   }, [mode]);
 
   useEffect(() => {
-    if (otp.every((d) => d !== "")) {
+    if (mode === "phone" && confirm && otp.every((d) => d !== "")) {
       verifyOtp();
     }
-  }, [otp, verifyOtp]);
+  }, [mode, confirm, otp, verifyOtp]);
 
   useEffect(() => {
-    if (otpSent) {
-      setTimeout(() => setOtpSent(false), 30000); // enable after 30s
-    }
+    if (!otpSent) return;
+    const timer = setTimeout(() => setOtpSent(false), 30000);
+    return () => clearTimeout(timer);
   }, [otpSent]);
 
   return (
@@ -230,7 +235,7 @@ export default function LoginPage() {
               onClick={googleLogin}
               className="w-full h-12 rounded-xl bg-white text-black font-semibold flex items-center justify-center gap-2 hover:scale-[1.02] transition"
             >
-              <img
+              <Image
                 src="/icons/google.png"
                 alt="Google"
                 width={20}

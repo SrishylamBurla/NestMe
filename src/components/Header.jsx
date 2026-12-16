@@ -2,7 +2,7 @@
 
 import { useGetMeQuery, useLogoutMutation } from "@/store/services/authApi";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import { Heart, HeartIcon } from "lucide-react";
 import { Bell } from "lucide-react";
 import {
@@ -14,6 +14,13 @@ import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
 // import { io } from "socket.io-client";
 import { notificationApi } from "@/store/services/notificationApi";
+
+function subscribeScreenSize(notify) {
+  window.addEventListener("resize", notify);
+  return () => window.removeEventListener("resize", notify);
+}
+const getMobileSnapshot = () => window.innerWidth < 640;
+const getServerMobileSnapshot = () => false;
 
 export default function Header() {
   const router = useRouter();
@@ -38,24 +45,13 @@ export default function Header() {
 
   const unreadCount = notifications?.filter((n) => !n.isRead).length || 0;
 
-  const [isMobile, setIsMobile] = useState(false);
+  const isMobile = useSyncExternalStore(subscribeScreenSize, getMobileSnapshot, getServerMobileSnapshot);
 
   const handleNavigate = (path) => {
     setOpenDrawer(false);
     setShowNotifications(false);
     router.push(path);
   };
-
-  useEffect(() => {
-    const checkScreen = () => {
-      setIsMobile(window.innerWidth < 640); // Tailwind sm breakpoint
-    };
-
-    checkScreen();
-    window.addEventListener("resize", checkScreen);
-
-    return () => window.removeEventListener("resize", checkScreen);
-  }, []);
 
   // useEffect(() => {
   //   if (!user) return;
