@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 export const button="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 disabled:opacity-50";
 export const primary="rounded-lg bg-teal-700 hover:bg-teal-800 nm-brand-action px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
 export const field="w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2 text-sm";
@@ -16,5 +17,5 @@ export function Shell({title,subtitle,children}){
 }
 export function ErrorText({error}){return error?<p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>:null}
 export function MiniProperty({property:p,children}){
- return <article className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-white p-3">{p.images?.[0]?.url?<img alt="" src={p.images[0].url} loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover"/>:<div className="h-20 w-24 rounded-lg bg-slate-100"/>}<div className="min-w-0 flex-1"><Link className="break-words font-semibold text-teal-800" href={`/properties/${p._id}`}>{p.title}</Link><p className="text-sm font-bold">{p.priceLabel?`₹ ${p.priceLabel.replace(/^₹\s*/,"")}`:money(p.priceValue)}</p><p className="break-words text-xs text-slate-500">{[p.address,p.city,p.listingType].filter(Boolean).join(" · ")}</p></div>{children}</article>
+ return <article className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border bg-white p-3">{p.images?.[0]?.url?<Image alt="" src={p.images[0].url} width={192} height={160} unoptimized loading="lazy" className="h-20 w-24 shrink-0 rounded-lg object-cover"/>:<div className="h-20 w-24 rounded-lg bg-slate-100"/>}<div className="min-w-0 flex-1"><Link className="break-words font-semibold text-teal-800" href={`/properties/${p._id}`}>{p.title}</Link><p className="text-sm font-bold">{p.priceLabel?`₹ ${p.priceLabel.replace(/^₹\s*/,"")}`:money(p.priceValue)}</p><p className="break-words text-xs text-slate-500">{[p.address,p.city,p.listingType].filter(Boolean).join(" · ")}</p></div>{children}</article>
 }
