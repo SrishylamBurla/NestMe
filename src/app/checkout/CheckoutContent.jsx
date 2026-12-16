@@ -16,7 +16,7 @@ export default function CheckoutContent() {
   const params = useSearchParams();
   const router = useRouter();
 
- const plan = params.get("plan")?.trim().toLowerCase();
+  const plan = params.get("plan");
 
   const { user, refetch } = useAuth();
 

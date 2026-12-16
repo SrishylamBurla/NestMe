@@ -71,12 +71,11 @@ export default function AuthPage() {
 
     const res = await fetch("/api/auth/phone-login", {
       method: "POST",
-      body: JSON.stringify({ idToken: await user.getIdToken() }),
+      body: JSON.stringify({ phone: user.phoneNumber }),
     });
 
     const data = await res.json();
 
-    if(!res.ok){alert(data.message||"Sign-in failed");return;}
     sendToApp(data.id);
     router.push("/");
   };
@@ -92,12 +91,15 @@ export default function AuthPage() {
 
     const res = await fetch("/api/auth/google-login", {
       method: "POST",
-      body: JSON.stringify({idToken:await user.getIdToken()}),
+      body: JSON.stringify({
+        email: user.email,
+        name: user.displayName,
+        image: user.photoURL,
+      }),
     });
 
     const data = await res.json();
 
-    if(!res.ok){alert(data.message||"Sign-in failed");return;}
     sendToApp(data.id);
     router.push("/");
   };

@@ -129,7 +129,10 @@ export default function LoginPage() {
           "Content-Type": "application/json",
         },
         credentials: "include",
-        body: JSON.stringify({ idToken: await result.user.getIdToken() }),
+        body: JSON.stringify({
+          phone,
+          email: savedEmail || undefined,
+        }),
       });
 
       const data = await res.json();
@@ -166,10 +169,7 @@ export default function LoginPage() {
 
       const user = result.user;
 
-      const res=await fetch("/api/auth/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await user.getIdToken()})});
-      if(!res.ok)throw new Error((await res.json()).message);
-      dispatch(authApi.util.resetApiState());
-      router.push("/");
+      window.location.href = `/api/auth/google-login?email=${user.email}&name=${user.displayName}&image=${user.photoURL}`;
 
     } catch (err) {
       if (err.code === "auth/popup-closed-by-user") return;

@@ -24,7 +24,7 @@ async function emit(user, events, searchName) {
     const title=event.kind==="drop"?"Property price dropped":"New property matches your search";
     const message=event.kind==="drop"?`${p.title}: ${money(event.oldPrice)} → ${money(event.price)}`:`${p.title} matches ${searchName}.`;
     // A unique key makes repeated scans/retries idempotent. Keep the existing system type for mobile compatibility.
-    return {updateOne:{filter:{user,alertKey:event.key},update:{$setOnInsert:{user,alertKey:event.key,title,message,type:"system",entityId:p._id,link:`/properties/${p._id}`,isRead:false,priority:"medium",createdAt:new Date(),...(process.env.NESTME_PUSH_ALERTS==="true"?{pushState:"pending"}:{})}},upsert:true}};
+    return {updateOne:{filter:{user,alertKey:event.key},update:{$setOnInsert:{user,alertKey:event.key,title,message,type:"system",entityId:p._id,link:`/properties/${p._id}`,isRead:false,priority:"medium",createdAt:new Date()}},upsert:true}};
   });
   try { await Notification.bulkWrite(operations,{ordered:false}); }
   catch(e) { if(!e.writeErrors?.length || e.writeErrors.some(err=>err.code!==11000)) throw e; }

@@ -62,7 +62,7 @@ export async function GET(req, { params }) {
     const topProperty = await Property.findOne({
       agent: agentId,
     })
-      .sort({ viewsCount: -1 })
+      .sort({ views: -1 })
       .select("title priceValue viewsCount images")
       .lean();
 

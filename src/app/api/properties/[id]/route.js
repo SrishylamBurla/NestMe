@@ -29,7 +29,11 @@ export async function GET(req, context) {
       );
     }
 
-    const property = await Property.findById(id)
+    const property = await Property.findByIdAndUpdate(
+      id,
+      { $inc: { viewsCount: 1 } },
+      { returnDocument: "after" },
+    )
       .populate({
         path: "agent",
         populate: {
@@ -48,17 +52,11 @@ export async function GET(req, context) {
       );
     }
 
-    const viewer=await getAuthUser(req);
-    if(property.approvalStatus!=="approved"&&!canEditMedia(property,viewer))return NextResponse.json({message:"Property not found"},{status:404});
-    if(property.approvalStatus==="approved"&&!canEditMedia(property,viewer)){
-      await Property.updateOne({_id:id,approvalStatus:"approved"},{$inc:{viewsCount:1}},{timestamps:false});
-      property.viewsCount=(property.viewsCount||0)+1;
-    }
     /* ---------------- CHECK IF SAVED ---------------- */
     let isSaved = false;
 
     const cookieStore = await cookies(); // ✅ FIXED
-    const token = viewer ? (cookieStore.get("token")?.value || req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1]) : null;
+    const token = cookieStore.get("token")?.value;
 
     if (token) {
       try {
@@ -78,6 +76,7 @@ export async function GET(req, context) {
     const propertyData = property.toObject();
     propertyData.isSaved = isSaved;
     if (property.approvalStatus !== "approved" && (property.floorPlanUrl || property.videoTourUrl || property.virtualTourUrl)) {
+      const viewer = await getAuthUser(req);
       if (!canEditMedia(property, viewer)) {
         delete propertyData.floorPlanUrl;
         delete propertyData.videoTourUrl;

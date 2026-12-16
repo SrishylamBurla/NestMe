@@ -43,16 +43,11 @@ const notificationSchema = new mongoose.Schema(
 
     link: String,
     alertKey: { type: String },
-    pushState: {type:String,enum:["pending","attempted","sent","skipped","failed"]},
-    pushAttemptedAt:Date,
   },
   { timestamps: true }
 );
 
 notificationSchema.index({user:1,alertKey:1}, {unique:true,partialFilterExpression:{alertKey:{$type:"string"}}});
-
-notificationSchema.index({pushState:1,createdAt:1});
-notificationSchema.index({user:1,createdAt:-1});
 
 export default mongoose.models.Notification ||
   mongoose.model("Notification", notificationSchema);

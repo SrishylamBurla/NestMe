@@ -33,8 +33,6 @@ const leadSchema = new mongoose.Schema(
 );
 
 
-leadSchema.index({agent:1,createdAt:-1});
-leadSchema.index({createdAt:-1});
 export default mongoose.models.Lead ||
   mongoose.model("Lead", leadSchema);
 

@@ -1,4 +1,3 @@
-import {deliverScheduledPush} from "@/lib/scheduledPush";
 import { timingSafeEqual } from "node:crypto";
 import connectDB from "@/lib/db";
 import {checkVisitReminders} from "@/lib/siteVisitApi";
@@ -15,12 +14,9 @@ export async function GET(req) {
   if(expected.length!==supplied.length||!timingSafeEqual(expected,supplied)) return response({message:"Unauthorized"},401);
   try {
     await connectDB();
-    const deadline=Date.now()+35000;
+    const alerts=await checkAlerts();
     const visitReminders=await checkVisitReminders();
-    let profilesChecked=0;
-    while(profilesChecked<10&&Date.now()<deadline){const result=await checkAlerts();if(!result.checked)break;profilesChecked++;}
-    let push;try{push=await deliverScheduledPush(deadline+5000);}catch(e){console.error("PUSH WORKER",e.message);push={error:"Push delivery unavailable"};}
-    return response({checked:profilesChecked>0,profilesChecked,visitReminders,push});
+    return response({...alerts,visitReminders});
   } catch(e) {
     console.error("PROPERTY ALERT CRON:",e);
     return response({message:"Alert check failed"},500);

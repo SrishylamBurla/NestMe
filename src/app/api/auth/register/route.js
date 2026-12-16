@@ -1,5 +1,3 @@
-import { emailAddress } from "@/lib/productionRules";
-import { authRateLimit } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -11,18 +9,15 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const { name, email: rawEmail, password } = await req.json();
-    const email=emailAddress(rawEmail);
-    const role="user";
+    const { name, email, password, role = "user" } = await req.json();
 
-    if (typeof name !== "string" || !name.trim() || name.length>120 || !email || typeof password!=="string" || password.length<8 || Buffer.byteLength(password)>72) {
+    if (!name || !email || !password) {
       return NextResponse.json(
         { message: "All fields are required" },
         { status: 400 },
       );
     }
 
-    const limited=await authRateLimit(req,"register",email,5); if(limited)return limited;
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return NextResponse.json(

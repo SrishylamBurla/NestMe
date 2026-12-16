@@ -2,7 +2,6 @@ import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import { accountActive } from "@/lib/productionRules";
 
 export async function getAuthUser(req) {
   await connectDB();
@@ -16,7 +15,7 @@ export async function getAuthUser(req) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.id);
 
-    return accountActive(user) ? user : null;
+    return user;
   } catch (err) {
     return null;
   }

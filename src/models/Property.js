@@ -122,8 +122,6 @@ const propertySchema = new mongoose.Schema(
 );
 
 /* -------- INDEXES -------- */
-propertySchema.index({approvalStatus:1,listingStatus:1,createdAt:-1});
-propertySchema.index({agent:1,viewsCount:-1});
 propertySchema.index({ city: 1, priceValue: 1 });
 propertySchema.index({ approvalStatus: 1, listingStatus: 1, "location.lat": 1, "location.lng": 1 });
 propertySchema.index({ listingType: 1 });

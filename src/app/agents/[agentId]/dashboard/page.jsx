@@ -2,7 +2,6 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { skipToken } from "@reduxjs/toolkit/query";
-import BusinessAnalytics from "@/components/discovery/BusinessAnalytics";
 import ProfileStats from "@/components/profile/ProfileStats";
 import {
   useGetAgentPropertiesQuery,
@@ -92,7 +91,6 @@ export default function AgentDashboardPage() {
       />
 
       <ProfileStats />
-      <div className="px-4 py-3"><BusinessAnalytics/></div>
 
       {/* ACTIONS */}
       <QuickActions agentId={agentId} />

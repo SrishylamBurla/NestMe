@@ -1,3 +1,7 @@
-import Stripe from "stripe";
-let client;
-export function getStripe(){if(!process.env.STRIPE_SECRET_KEY)throw new Error("Stripe not configured");return client??=new Stripe(process.env.STRIPE_SECRET_KEY);}
+import Stripe from 'stripe';
+
+const stripe = new Stripe(
+process.env.STRIPE_SECRET_KEY
+);
+
+export default stripe;

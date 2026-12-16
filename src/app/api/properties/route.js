@@ -1,4 +1,3 @@
-import {escapeRegex,integer} from "@/lib/productionRules";
 import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
@@ -23,8 +22,8 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
 
-    const page = integer(searchParams.get("page"),1,1,1000);
-    const limit = integer(searchParams.get("limit"),8,1,20);
+    const page = Math.max(Number(searchParams.get("page")) || 1, 1);
+    const limit = Math.min(Number(searchParams.get("limit")) || 8, 20);
     const skip = (page - 1) * limit;
 
     /* ================= BASE QUERY ================= */
@@ -36,12 +35,12 @@ export async function GET(req) {
     if (exclude && /^[a-f0-9]{24}$/i.test(exclude)) query._id = { $ne: exclude };
 
     /* ================= SEARCH ================= */
-    const q = searchParams.get("q")?.trim().slice(0,100);
+    const q = searchParams.get("q");
     if (q && q.trim().length > 1) {
       query.$or = [
-        { title: { $regex: escapeRegex(q), $options: "i" } },
-        { city: { $regex: escapeRegex(q), $options: "i" } },
-        { address: { $regex: escapeRegex(q), $options: "i" } },
+        { title: { $regex: q, $options: "i" } },
+        { city: { $regex: q, $options: "i" } },
+        { address: { $regex: q, $options: "i" } },
       ];
     }
 
@@ -60,7 +59,7 @@ export async function GET(req) {
     /* ================= CITY ================= */
     const city = searchParams.get("city");
     if (city && city.trim()) {
-      query.city = { $regex: escapeRegex(city.trim().slice(0,100)), $options: "i" };
+      query.city = { $regex: city, $options: "i" };
     }
 
     /* ================= BEDS ================= */
@@ -103,7 +102,6 @@ export async function GET(req) {
       .sort(sortOption)
       .skip(skip)
       .limit(limit + 1)
-      .maxTimeMS(8000)
       .populate({
         path: "agent",
         populate: { path: "user", select: "name avatar" },

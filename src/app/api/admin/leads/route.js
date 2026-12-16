@@ -1,4 +1,3 @@
-import { adminOnly } from "@/lib/apiProtection";
 import Lead from "@/models/Lead";
 import connectDB from "@/lib/db"
 import { NextResponse } from "next/server";
@@ -7,9 +6,8 @@ import "@/models/Property"
 import "@/models/User"
 
 
-export async function GET(req) {
-  const denied = await adminOnly(req); if (denied) return denied;
+export async function GET() {
   await connectDB();
-  const leads = await Lead.find().populate("property agent").populate("user","name email phone avatar role");
+  const leads = await Lead.find().populate("property agent user");
   return NextResponse.json({ leads });
 }

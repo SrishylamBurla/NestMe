@@ -5,7 +5,6 @@ import { OAuth2Client } from "google-auth-library";
 
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import {accountActive} from "@/lib/productionRules";
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -51,7 +50,7 @@ export async function POST(req) {
             email_verified,
         } = payload;
 
-        if (!email_verified || !email) {
+        if (!email_verified) {
             return NextResponse.json(
                 {
                     success: false,
@@ -76,7 +75,6 @@ export async function POST(req) {
                 role: "user",
             });
         } else {
-            if(!accountActive(user)|| (user.googleId && user.googleId!==googleId))return NextResponse.json({message:"Account unavailable"},{status:403});
             // Update existing user
             user.name = name || user.name;
             user.avatar = picture || user.avatar;
@@ -92,7 +90,6 @@ export async function POST(req) {
             await user.save();
         }
 
-        if(!accountActive(user))return NextResponse.json({message:"Account unavailable"},{status:403});
         // Generate JWT
         const token = jwt.sign(
             {
@@ -127,7 +124,7 @@ export async function POST(req) {
             secure: process.env.NODE_ENV === "production",
             sameSite:
                 process.env.NODE_ENV === "production"
-                    ? "lax"
+                    ? "none"
                     : "lax",
             path: "/",
             maxAge: 60 * 60 * 24 * 30, // 30 Days

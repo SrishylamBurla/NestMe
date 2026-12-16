@@ -1,20 +1,14 @@
 import { NextResponse } from "next/server";
-import {getAuthUser} from "@/lib/getAuthUser";
-import {rateLimit,json} from "@/lib/apiProtection";
-import {validUpload,uploadSignature} from "@/lib/productionRules";
 import cloudinary from "@/lib/cloudinary";
 
 export async function POST(req) {
   try {
-    const user=await getAuthUser(req);if(!user)return json({message:"Unauthorized"},401);
-    const denied=await rateLimit("support-upload",user._id,20);if(denied)return denied;
-    if(Number(req.headers.get("content-length"))>6*1024*1024)return json({message:"Upload too large"},413);
     const formData = await req.formData();
     const file = formData.get("file");
 
-    if (!validUpload(file)) {
+    if (!file) {
       return NextResponse.json(
-        { error: "Upload a JPG, PNG, WebP or PDF up to 5 MB" },
+        { error: "File is required" },
         { status: 400 }
       );
     }
@@ -22,7 +16,6 @@ export async function POST(req) {
     // ✅ Convert file → buffer
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
-    if(!uploadSignature(buffer,file.type))return json({message:"Invalid file content"},400);
 
     // ✅ Upload to Cloudinary
     const uploadRes = await new Promise((resolve, reject) => {

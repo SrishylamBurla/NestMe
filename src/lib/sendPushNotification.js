@@ -49,7 +49,7 @@ export const sendPushNotification = async (
     response.responses.forEach((res, index) => {
       if (!res.success) {
         console.error(
-          `FCM delivery failed at index ${index}:`,
+          `❌ Failed token (${tokens[index]}):`,
           res.error?.message
         );
       }

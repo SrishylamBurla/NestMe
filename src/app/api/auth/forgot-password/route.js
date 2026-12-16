@@ -1,7 +1,5 @@
  import { NextResponse } from "next/server";
 import crypto from "crypto";
-import {emailAddress} from "@/lib/productionRules";
-import {authRateLimit} from "@/lib/apiProtection";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
 import { sendEmail } from "@/lib/sendEmail";
@@ -10,7 +8,7 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const email=emailAddress((await req.json()).email);
+    const { email } = await req.json();
 
     if (!email) {
       return NextResponse.json(
@@ -19,13 +17,12 @@ export async function POST(req) {
       );
     }
 
-    const denied=await authRateLimit(req,"forgot-password",email,3);if(denied)return denied;
     const user = await User.findOne({ email });
 
     if (!user) {
       return NextResponse.json(
-        { message: "If the account exists, a reset link has been sent" },
-        { status: 200 }
+        { message: "User not found" },
+        { status: 404 }
       );
     }
 

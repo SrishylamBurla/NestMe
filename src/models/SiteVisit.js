@@ -11,6 +11,4 @@ schema.index({host:1,startsAt:1},{unique:true,partialFilterExpression:{status:"c
 schema.index({buyer:1,startsAt:1},{unique:true,partialFilterExpression:{status:"confirmed"}});
 schema.index({status:1,startsAt:1});
 schema.index({buyer:1,startsAt:-1});schema.index({host:1,startsAt:-1});
-schema.index({host:1,createdAt:-1});
-schema.index({createdAt:-1});
 export default mongoose.models.SiteVisit||mongoose.model("SiteVisit",schema);

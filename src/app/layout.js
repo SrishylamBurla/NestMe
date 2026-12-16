@@ -1,5 +1,4 @@
 import "./globals.css";
-import {siteUrl,safeJsonLd} from "@/lib/seo";
 import { Providers } from "./Providers";
 import { Toaster } from "react-hot-toast";
 
@@ -10,10 +9,8 @@ import Script from "next/script";
 
 
 export const metadata = {
-  metadataBase:new URL(siteUrl()),
-  title:{default:"NestMe | Find your next property",template:"%s | NestMe"},
-  description:"Explore homes, plots and commercial property for sale, rent and lease. Compare listings, search on the map and arrange property visits with NestMe.",
-  openGraph:{type:"website",siteName:"NestMe",locale:"en_IN",title:"NestMe | Find your next property",description:"Find, compare and shortlist properties across India."},
+  title: "NestMe",
+  description: "Find your perfect home",
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
@@ -44,7 +41,6 @@ export default function RootLayout({ children }) {
       <body
         className="bg-slate-50 text-slate-900 antialiased"
       >
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:safeJsonLd({"@context":"https://schema.org","@type":"Organization",name:"NestMe",url:siteUrl(),logo:`${siteUrl()}/icons/icon-192.png`})}} />
         <Providers>
           <SocketProvider>
             <AuthProvider>
