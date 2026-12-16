@@ -175,13 +175,13 @@ export default function Header() {
               alt="logo"
               width={50}
               height={50}
-              className="object-cover pt-2"
+              className="block h-11 w-11 shrink-0 object-cover md:h-[50px] md:w-[50px] md:pt-2"
             />
           </div>
         )}
         {user && (
           <div
-            className="flex items-center gap-2 cursor-pointer"
+            className="flex min-w-0 items-center gap-2 cursor-pointer"
             onClick={() => {
               if (!isMobile && user) {
                 setOpenDrawer(true);
@@ -204,13 +204,13 @@ export default function Header() {
                 alt="logo"
                 width={50}
                 height={50}
-                className="object-cover"
+                className="block h-11 w-11 shrink-0 object-cover md:h-[50px] md:w-[50px]"
               />
             </div>
 
-            <div className="border-l-4 border-nestme-gold pl-2">
+            <div className="min-w-0 border-l-4 border-nestme-gold pl-2">
               <p className="text-xs text-gray-300 tracking-[2px]">Welcome</p>
-              <h1 className="text-md font-semibold text-gray-200 capitalize">
+              <h1 className="truncate text-md font-semibold text-gray-200 capitalize md:overflow-visible md:text-clip md:whitespace-normal">
                 {user?.name || "Guest"}
               </h1>
             </div>
@@ -219,7 +219,7 @@ export default function Header() {
         {/* LEFT PROFILE */}
 
         {/* RIGHT SIDE */}
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {user && (
             <>
               <FavoriteButton />
@@ -241,7 +241,7 @@ export default function Header() {
           {!user && !isLoading && (
             <button
               onClick={() => handleNavigate("/login")}
-              className="text-sm font-semibold cursor-pointer bg-teal-600 hover:bg-teal-700 nm-brand-action text-white px-4 py-2 rounded-lg duration-400"
+              className="text-sm font-semibold cursor-pointer bg-teal-600 hover:bg-teal-700 nm-brand-action text-white px-3 py-2 rounded-lg duration-400 md:px-4"
             >
               Login
             </button>
