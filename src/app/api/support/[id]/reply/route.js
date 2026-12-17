@@ -10,7 +10,7 @@ export async function POST(req, context) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     // Only admins can reply
     if (user.role !== "admin") {

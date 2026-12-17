@@ -1,44 +1,10 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import { getAuthUser } from "@/lib/getAuthUser";
-
-export async function POST(req) {
-  try {
-    await connectDB();
-    const user = await getAuthUser();
-    const body = await req.json();
-    const { fcmToken } = body;
-
-    if (!fcmToken) {
-      return NextResponse.json(
-        { message: "FCM token is required" },
-        { status: 400 },
-      );
-    }
-
-    if (!user.fcmTokens) {
-      user.fcmTokens = [];
-    }
-
-    if (!user.fcmTokens.includes(fcmToken)) {
-      user.fcmTokens.push(fcmToken);
-      await user.save();
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: "FCM token saved",
-    });
-  } catch (err) {
-    console.error("FCM ERROR:", err);
-
-    return NextResponse.json(
-      {
-        success: false,
-        message: err.message,
-        stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
-      },
-      { status: 500 },
-    );
-  }
-}
+import User from "@/models/User";
+import { protectedRoute,readJson,json,rateLimit } from "@/lib/apiProtection";
+export const POST=protectedRoute(async(req,ctx,user)=>{
+ const {fcmToken}=await readJson(req);
+ if(typeof fcmToken!=="string"||!fcmToken||fcmToken.length>4096)return json({message:"Valid FCM token required"},400);
+ const denied=await rateLimit("fcm-token",user._id,30);if(denied)return denied;
+ await User.updateMany({_id:{$ne:user._id},fcmTokens:fcmToken},{$pull:{fcmTokens:fcmToken}});
+ await User.updateOne({_id:user._id},{$addToSet:{fcmTokens:fcmToken}});
+ return json({success:true,message:"FCM token saved"});
+});

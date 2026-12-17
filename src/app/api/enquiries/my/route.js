@@ -1,24 +1,3 @@
-import connectDB from "@/lib/db";
-import Enquiry from "@/models/Enquiry";
-import { getAuthUser } from "@/lib/getAuthUser";
-
-export async function GET() {
-  await connectDB();
-
-  const user = await getAuthUser();
-  if (!user) {
-    return Response.json(
-      { message: "Unauthorized" },
-      { status: 401 }
-    );
-  }
-
-  const enquiries = await Enquiry.find({
-    user: user._id
-  })
-    .populate("property", "title images city")
-    .populate("agent", "name") // optional
-    .sort({ createdAt: -1 });
-
-  return Response.json({ enquiries });
-}
+import Lead from "@/models/Lead";
+import { protectedRoute,json } from "@/lib/apiProtection";
+export const GET=protectedRoute(async(req,ctx,user)=>json({enquiries:await Lead.find({user:user._id}).populate("property","title images city").populate({path:"agent",select:"designation user",populate:{path:"user",select:"name avatar"}}).sort({createdAt:-1}).lean().maxTimeMS(8000)}));

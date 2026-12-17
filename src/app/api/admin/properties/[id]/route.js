@@ -11,9 +11,9 @@ import { sendEmail } from "@/lib/sendEmail";
 export async function PATCH(req, { params }) {
   await connectDB();
 
-  const user = await getAuthUser();
+  const user = await getAuthUser(req);
 
-  if (user.role !== "admin") {
+  if (!user || user.role !== "admin") {
     return NextResponse.json({ message: "Admin only" }, { status: 403 });
   }
 
@@ -23,7 +23,7 @@ export async function PATCH(req, { params }) {
     return NextResponse.json({ message: "Invalid status" }, { status: 400 });
   }
 
-  const property = await Property.findById(params.id);
+  const property = await Property.findById((await params).id);
 
   if (!property) {
     return NextResponse.json(
@@ -32,7 +32,7 @@ export async function PATCH(req, { params }) {
     );
   }
 
-  property.status = status;
+  property.approvalStatus = status;
   await property.save();
   const owner = await User.findById(property.owner);
 

@@ -9,7 +9,7 @@ import { useGetMeQuery } from "../store/services/authApi";
 import { notificationApi } from "../store/services/notificationApi";
 
 const SOCKET_URL =
-  process.env.NEXT_PUBLIC_SOCKET_URL || "https://www.nestme.in";
+  process.env.NEXT_PUBLIC_SOCKET_URL || undefined;
 
 const SocketContext = createContext(null);
 
@@ -39,7 +39,7 @@ export function SocketProvider({ children }) {
       transports: ["websocket"],
       withCredentials: true,
       reconnection: true,
-      reconnectionAttempts: Infinity,
+      reconnectionAttempts: 5,
       reconnectionDelay: 1000,
     });
 

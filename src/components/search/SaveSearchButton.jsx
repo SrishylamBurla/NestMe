@@ -23,7 +23,7 @@ export default function SaveSearchButton({criteria,disabled}){
         {!user?<p className="mt-4 text-sm">Please <Link href="/login" className="text-teal-700 underline">sign in</Link> to save searches.</p>:<form onSubmit={save} className="space-y-4 mt-4">
           <label className="block text-sm">Search name<input autoFocus required maxLength={80} value={name} onChange={e=>setName(e.target.value)} placeholder="My next home" className="block w-full border rounded-lg p-2 mt-1"/></label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={alerts} onChange={e=>setAlerts(e.target.checked)} className="mt-1"/>Notify me about new matches and price drops</label>
-          <p className="text-xs text-slate-500">Saves the last applied filters, map area and drawn boundary. Existing matches become the initial baseline.</p>
+          <p className="text-xs text-slate-500">Saves the last applied filters and any selected map area. Existing matches become the initial baseline.</p>
           <button disabled={busy} className="bg-teal-700 text-white font-semibold rounded-xl w-full py-2 disabled:opacity-50">{busy?"Saving…":"Save search"}</button>
         </form>}
         {message&&<p role="alert" className="text-sm text-red-700 mt-3">{message}</p>}

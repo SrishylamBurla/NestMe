@@ -19,7 +19,7 @@ function SearchRow({search,onUpdate,onDelete,busy}){
   const c=search.criteria;
   let locations=[];
   try{locations=JSON.parse(c.localities||"[]").map(p=>p.address||p.city);}catch{}
-  const description=[...locations,c.q,c.city,c.listingType,c.propertyType,c.beds?`${c.beds} BHK`:"",c.minPrice?`From ${format(c.minPrice)}`:"",c.maxPrice?`Up to ${format(c.maxPrice)}`:"",c.polygon?"Custom boundary":"Map area"].filter(Boolean).join(" · ");
+  const description=[...locations,c.q,c.city,c.listingType,c.propertyType,c.beds?`${c.beds} BHK`:"",c.minPrice?`From ${format(c.minPrice)}`:"",c.maxPrice?`Up to ${format(c.maxPrice)}`:"",c.polygon?"Custom boundary":c.north?"Map area":"All matching locations"].filter(Boolean).join(" · ");
   return <article className="border border-slate-200 bg-white rounded-xl p-4 space-y-3 min-w-0">
     {editing?<form className="flex flex-wrap gap-2" onSubmit={async e=>{e.preventDefault();if(await onUpdate(search._id,{name}))setEditing(false);}}>
       <input className="border rounded-lg p-2 min-w-0 flex-1 text-sm" required maxLength={80} value={name} onChange={e=>setName(e.target.value)} aria-label="Search name"/>

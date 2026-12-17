@@ -85,7 +85,7 @@ export default function AdminSupport() {
 
     // SOCKET
     socketRef.current = io(
-      "http://www.nestme.in"
+      process.env.NEXT_PUBLIC_SOCKET_URL || undefined,{withCredentials:true,reconnectionAttempts:5}
     );
 
     const socket =

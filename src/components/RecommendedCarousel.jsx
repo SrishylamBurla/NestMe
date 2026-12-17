@@ -27,7 +27,7 @@ export default function RecommendedCarousel({ title, sortType, minPrice }) {
         <h2 className="text-lg font-bold text-slate-800">{title}</h2>
 
         <Link
-          href="/properties"
+          href="/explore"
           className="text-sm font-semibold text-black border border-black rounded-md p-1 bg-white hover:underline"
         >
           View All

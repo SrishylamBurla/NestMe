@@ -71,10 +71,14 @@ const userSchema = new mongoose.Schema(
     /* ===== SECURITY ===== */
 
     lastLogin: Date,
+    sessionVersion: { type: Number, default: 0 },
+    securityRevision: { type: Number, default: 0 },
+    phoneVerifiedAt: Date,
+    subscriptionId: { type: mongoose.Schema.Types.ObjectId, ref: "Subscription", default: null },
 
     loginProvider: {
       type: String,
-      enum: ["email", "google"],
+      enum: ["email", "google", "phone"],
       default: "email",
     },
 

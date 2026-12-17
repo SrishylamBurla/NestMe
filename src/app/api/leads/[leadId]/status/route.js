@@ -11,7 +11,7 @@ export async function PUT(req, context) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
@@ -42,8 +42,8 @@ export async function PUT(req, context) {
 
     //  Agent check
     const isAgent =
-      user.agentProfileId &&
-      user.agentProfileId.toString() === lead.agent?.toString();
+      user.role==="agent" && user.agentProfileId &&
+      user.agentProfileId.toString() === String(lead.agent?._id);
 
     //  Owner check
     const isOwner = lead.property?.owner?.toString() === user._id.toString();
@@ -52,6 +52,7 @@ export async function PUT(req, context) {
       return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
     }
 
+    if(!["new","contacted","closed","rejected"].includes(status))return NextResponse.json({message:"Invalid lead status"},{status:400});
     lead.status = status;
     await lead.save();
 

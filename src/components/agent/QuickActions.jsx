@@ -40,8 +40,8 @@ const ActionBtn = ({ icon, label, primary, onClick, disabled, sub }) => {
             {icon}
           </span>
 
-          {!primary && sub && (
-            <span className="text-xs text-gray-400">{sub}</span>
+          {sub && (
+            <span className={`text-xs ${primary ? "text-white/80" : "text-gray-500"}`}>{sub}</span>
           )}
         </div>
 
@@ -85,11 +85,6 @@ export default function QuickActions() {
 
   const handleAddListing = () => {
     if (!agentId) return;
-
-    if (pendingCount >= 3) {
-      alert("Max 3 pending listings allowed.");
-      return;
-    }
 
     router.push("/add-property");
   };

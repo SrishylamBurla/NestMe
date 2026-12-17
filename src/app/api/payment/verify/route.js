@@ -1,44 +1,20 @@
-import crypto from "crypto";
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import User from "@/models/User";
-import Subscription from "@/models/Subscription";
-import AgentProfile from "@/models/AgentProfile";
-import { getAuthUser } from "@/lib/getAuthUser";
-import { activateSubscription } from '@/lib/activateSubscription';
-
-export async function POST(req) {
-  await connectDB();
-
-  const user = await getAuthUser();
-
-  if (!user) {
-    return NextResponse.json({ success: false }, { status: 401 });
-  }
-
-  const {
-    razorpay_order_id,
-    razorpay_payment_id,
-    razorpay_signature,
-  } = await req.json();
-
-  const body = razorpay_order_id + "|" + razorpay_payment_id;
-
-  const expectedSignature = crypto
-    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
-    .update(body)
-    .digest("hex");
-
-  if (expectedSignature !== razorpay_signature) {
-    return NextResponse.json({ success: false }, { status: 400 });
-  }
-
-
-  const { agent } = await activateSubscription(user);
-
-
-  return NextResponse.json({
-    success: true,
-    agentProfileId: agent._id,
-  });
-}
+import { createHmac } from "node:crypto";
+import { protectedRoute,readJson,json,rateLimit } from "@/lib/apiProtection";
+import { safeEqual,validRazorpayPayment } from "@/lib/securityRules";
+import { razorpayClient } from "@/lib/paymentProviders";
+import { activateSubscription } from "@/lib/activateSubscription";
+import PaymentOrder from "@/models/PaymentOrder";
+export const POST=protectedRoute(async(req,ctx,user)=>{
+ const {razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:signature}=await readJson(req);
+ if(typeof orderId!=="string"||!/^order_[a-zA-Z0-9]+$/.test(orderId)||typeof paymentId!=="string"||!/^pay_[a-zA-Z0-9]+$/.test(paymentId)||typeof signature!=="string"||!/^[a-f0-9]{64}$/.test(signature))return json({success:false,message:"Invalid payment details"},400);
+ const denied=await rateLimit("razorpay-verify",user._id,30,900);if(denied)return denied;
+ const order=await PaymentOrder.findOne({_id:"razorpay:"+orderId,user:user._id});
+ if(!order)return json({success:false,message:"Order not found"},404);
+ const client=razorpayClient();
+ const expected=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET).update(order.externalId+"|"+paymentId).digest("hex");
+ if(!safeEqual(expected,signature))return json({success:false,message:"Payment signature invalid"},400);
+ const payment=await client.payments.fetch(paymentId);
+ if(!validRazorpayPayment(order,payment,user._id))return json({success:false,message:"Payment is not captured or does not match your order. Please retry verification."},409);
+ const {agent,alreadyCredited}=await activateSubscription(user._id,order._id,paymentId);
+ return json({success:true,agentProfileId:agent._id,alreadyCredited});
+},["user","agent"]);

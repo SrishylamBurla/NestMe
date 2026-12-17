@@ -1,104 +1,16 @@
-import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import connectDB from "@/lib/db";
 import User from "@/models/User";
-import AgentProfile from "@/models/AgentProfile";
-
+import { authResponse } from "@/lib/authResponses";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+import { normalizeEmail,ACTIVE_ACCOUNT } from "@/lib/securityRules";
 export async function POST(req) {
-  try {
-    await connectDB();
-
-    const { email, password } = await req.json();
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { message: "Email and password required" },
-        { status: 400 },
-      );
-    }
-
-    const user = await User.findOne({ email });
-
-    if (!user) {
-      return NextResponse.json(
-        { message: "Invalid credentials" },
-        { status: 401 },
-      );
-    }
-
-    if (user.loginProvider === "google" && !user.password) {
-      return NextResponse.json(
-        {
-          message:
-            "This account uses Google Sign-In. Please continue with Google or set a password.",
-        },
-        { status: 400 },
-      );
-    }
-
-    let agentProfileId = null;
-
-    if (user && user.role === "agent") {
-      const profile = await AgentProfile.findOne({ user: user._id }).select(
-        "_id",
-      );
-      agentProfileId = profile?._id || null;
-    }
-
-    if (!user) {
-      return NextResponse.json(
-        { message: "Invalid credentials" },
-        { status: 401 },
-      );
-    }
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return NextResponse.json(
-        { message: "Invalid credentials" },
-        { status: 401 },
-      );
-    }
-
-    const token = jwt.sign(
-      { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" },
-    );
-
-    const response = NextResponse.json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        agentProfileId,
-      },
-    });
-
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "development" ? false : true,
-      sameSite: "strict",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    
-
-    return response;
-
-
-  } catch (error) {
-    console.error("LOGIN ERROR:", error);
-
-    return NextResponse.json(
-      {
-        message: error.message,
-        stack: error.stack,
-      },
-      { status: 500 },
-    );
-  }
+  try{
+    const {email:rawEmail,password}=await readJson(req);
+    const email=normalizeEmail(rawEmail);
+    if(!email||typeof password!=="string"||Buffer.byteLength(password,"utf8")>72)return json({message:"Invalid credentials"},401);
+    const denied=await rateLimit("login-ip",clientKey(req),80,900)||await rateLimit("login-account",email,10,900);if(denied)return denied;
+    const user=await User.findOne({email});
+    if(!ACTIVE_ACCOUNT(user)||!user.password||!await bcrypt.compare(password,user.password))return json({message:"Invalid credentials"},401);
+    return authResponse(user);
+  }catch(e){return apiFailure(e);}
 }

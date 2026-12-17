@@ -14,7 +14,7 @@ export async function GET(req, context) {
     await connectDB();
 
     
-    const admin = await getAuthUser();
+    const admin = await getAuthUser(req);
 
     if (!admin || admin.role !== "admin") {
       return NextResponse.json(

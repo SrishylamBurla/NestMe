@@ -1,4 +1,5 @@
-import { canEditMedia } from "@/lib/propertyDetails";
+import { publicPropertyAccess } from "@/lib/securityRules";
+import { rateLimit } from "@/lib/apiProtection";
 import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { NextResponse } from "next/server";
 import Property from "@/models/Property";
@@ -11,8 +12,6 @@ import Enquiry from "@/models/Enquiry";
 import Lead from "@/models/Lead";
 import mongoose from "mongoose";
 import SavedProperty from "@/models/SavedProperty";
-import { cookies } from "next/headers";
-import jwt from "jsonwebtoken";
 import cloudinary from "@/lib/cloudinary";
 import streamifier from "streamifier";
 
@@ -29,62 +28,15 @@ export async function GET(req, context) {
       );
     }
 
-    const property = await Property.findByIdAndUpdate(
-      id,
-      { $inc: { viewsCount: 1 } },
-      { returnDocument: "after" },
-    )
-      .populate({
-        path: "agent",
-        populate: {
-          path: "user",
-          select: "name email avatar",
-        },
-      })
-      .populate("owner", "name email avatar");
-    // .populate("agent")
-    // .populate("owner", "name email");
-
-    if (!property) {
-      return NextResponse.json(
-        { message: "Property not found" },
-        { status: 404 },
-      );
+    const viewer=await getAuthUser(req);
+    const property=await Property.findById(id).populate({path:"agent",select:"user designation city verified rating totalListings",populate:{path:"user",select:"name avatar"}}).populate("owner","name avatar").lean().maxTimeMS(8000);
+    if(!publicPropertyAccess(property,viewer,property?.agent?.user?._id))return NextResponse.json({message:"Property not found"},{status:404});
+    if(property.approvalStatus==="approved" && (!viewer||String(viewer._id)!==String(property.owner?._id))) {
+      await Property.updateOne({_id:id,approvalStatus:"approved"},{$inc:{viewsCount:1}});
+      property.viewsCount=(property.viewsCount||0)+1;
     }
-
-    /* ---------------- CHECK IF SAVED ---------------- */
-    let isSaved = false;
-
-    const cookieStore = await cookies(); // ✅ FIXED
-    const token = cookieStore.get("token")?.value;
-
-    if (token) {
-      try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        const saved = await SavedProperty.findOne({
-          user: decoded.id,
-          property: property._id,
-        });
-
-        isSaved = !!saved;
-      } catch (err) {
-        // ignore invalid token
-      }
-    }
-
-    const propertyData = property.toObject();
-    propertyData.isSaved = isSaved;
-    if (property.approvalStatus !== "approved" && (property.floorPlanUrl || property.videoTourUrl || property.virtualTourUrl)) {
-      const viewer = await getAuthUser(req);
-      if (!canEditMedia(property, viewer)) {
-        delete propertyData.floorPlanUrl;
-        delete propertyData.videoTourUrl;
-        delete propertyData.virtualTourUrl;
-      }
-    }
-
-    return NextResponse.json(propertyData);
+    const isSaved=viewer?!!await SavedProperty.exists({user:viewer._id,property:id}):false;
+    return NextResponse.json({...property,isSaved},{headers:{"Cache-Control":"no-store"}});
   } catch (error) {
     console.error("PROPERTY FETCH ERROR:", error);
     return NextResponse.json({ message: "Server error" }, { status: 500 });
@@ -111,6 +63,8 @@ export async function PUT(req, context) {
     // 📦 FORM DATA
     // ==============================
 
+    const denied=await rateLimit("property-edit",user._id,40);if(denied)return denied;
+    if(Number(req.headers.get("content-length")||0)>32*1024*1024)return NextResponse.json({message:"Request too large"},{status:413});
     const formData = await req.formData();
     const access = user.role === "admin" ? { _id: id } : user.role === "agent" && user.agentProfileId ? { _id: id, $or: [{ agent: user.agentProfileId }, { owner: user._id }] } : { _id: id, owner: user._id };
     const property = await Property.findOne(access);
@@ -130,7 +84,7 @@ export async function PUT(req, context) {
 
     if (imageFiles.length > 6) return NextResponse.json({message:"Maximum 6 images allowed"}, {status:400});
     for (const image of imageFiles) {
-      if (typeof image !== "string" && (!image.type?.startsWith("image/") || image.size > 5*1024*1024)) {
+      if (typeof image !== "string" && (!["image/jpeg","image/png","image/webp"].includes(image.type) || image.size > 5*1024*1024)) {
         return NextResponse.json({message:"Use images smaller than 5 MB"}, {status:400});
       }
     }
@@ -290,7 +244,7 @@ export async function DELETE(req, context) {
     } else if (user.role === "agent") {
       property = await Property.findOne({
         _id: id,
-        agent: user.agentProfileId,
+         $or: [{owner:user._id},...(user.agentProfileId?[{agent:user.agentProfileId}]:[])],
       });
     } else {
       property = await Property.findOne({ _id: id, owner: user._id });

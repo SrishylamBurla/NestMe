@@ -9,7 +9,7 @@ export async function PATCH(req, context) {
     try {
         await connectDB();
 
-        const admin = await getAuthUser();
+        const admin = await getAuthUser(req);
 
         if (!admin || admin.role !== "admin") {
             return NextResponse.json(

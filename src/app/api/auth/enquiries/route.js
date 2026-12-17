@@ -4,9 +4,9 @@ import Lead from "@/models/Lead";
 import { getAuthUser } from "@/lib/getAuthUser";
 import Property from "@/models/Property";
 
-export async function GET() {
+export async function GET(req) {
   await connectDB();
-  const user = await getAuthUser();
+  const user = await getAuthUser(req);
   if (!user) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
   const enquiries = await Lead.find({ user: user._id })

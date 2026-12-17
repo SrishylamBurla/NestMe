@@ -1,3 +1,6 @@
+import { publicListings } from "@/lib/discoveryRules";
+import { rateLimit,readJson } from "@/lib/apiProtection";
+import { validObjectId } from "@/lib/securityRules";
 import connectDB from "@/lib/db";
 import Review from "@/models/Review";
 import { NextResponse } from "next/server";
@@ -8,6 +11,7 @@ import { getAuthUser } from "@/lib/getAuthUser";
 export async function GET(req, context) {
     await connectDB();
     const { id } = await context.params;
+    if(!validObjectId(id)||!await Property.exists({_id:id,...publicListings}))return NextResponse.json({message:"Property not found"},{status:404});
     const reviews = await Review.find({
         property: id
     }).populate("user", "name")
@@ -19,7 +23,7 @@ export async function GET(req, context) {
 
 export async function POST(req, context) {
     await connectDB();
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
     const { id } = await context.params;
     if (!user) {
         return NextResponse.json(
@@ -33,7 +37,7 @@ export async function POST(req, context) {
     }
 
     const property =
-        await Property.findById(id);
+        await Property.findOne({_id:id,...publicListings});
 
     if (!property) {
         return NextResponse.json(
@@ -51,7 +55,9 @@ export async function POST(req, context) {
             { status: 400 }
         )
     }
-    const { rating, comment } = await req.json();
+    const denied=await rateLimit("review",user._id,10);if(denied)return denied;
+    const { rating, comment } = await readJson(req);
+    if(!Number.isInteger(rating)||rating<1||rating>5||typeof comment!=="string"||!comment.trim()||comment.length>2000)return NextResponse.json({message:"Choose a valid rating and comment."},{status:400});
 
     const existing =
         await Review.findOne({

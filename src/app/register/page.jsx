@@ -2,13 +2,16 @@
 
 import { useRegisterMutation } from "@/store/services/authApi";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDispatch } from "react-redux";
+import { authApi } from "@/store/services/authApi";
+import { authIntentHref, listingDestination } from "@/lib/listingNavigation";
 import AuthLayout from "@/components/AuthLayout";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
 
 // 🔥 Firebase
-import { auth } from "@/lib/firebase";
+import { auth, initAuth } from "@/lib/firebase";
 import {
   GoogleAuthProvider,
   signInWithPopup,
@@ -16,6 +19,15 @@ import {
 
 export default function RegisterPage() {
   const router = useRouter();
+  const dispatch = useDispatch();
+  const navigated = useRef(false);
+  const finishRegistration = (userId) => {
+    if (navigated.current) return;
+    navigated.current = true;
+    sendToApp(userId);
+    dispatch(authApi.util.resetApiState());
+    router.replace(listingDestination(window.location.search));
+  };
   const [register, { isLoading, error }] = useRegisterMutation();
 
   const [form, setForm] = useState({
@@ -39,8 +51,7 @@ export default function RegisterPage() {
         password: form.password,
       }).unwrap();
 
-      sendToApp(data.id);
-      router.push("/");
+      finishRegistration(data.id);
     } catch (err) {
       console.error("REGISTER FAILED", err);
     }
@@ -53,6 +64,7 @@ export default function RegisterPage() {
     try {
       setLoadingGoogle(true);
 
+      await initAuth();
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
 
@@ -64,16 +76,14 @@ export default function RegisterPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          email: user.email,
-          name: user.displayName,
-          image: user.photoURL,
+          idToken: await user.getIdToken(),
         }),
       });
 
       const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
 
-      sendToApp(data.id);
-      router.push("/");
+      finishRegistration(data.id);
     } catch (err) {
       console.error("Google register error:", err);
       alert("Google signup failed");
@@ -156,7 +166,7 @@ export default function RegisterPage() {
         Already have an account?{" "}
         <span
           className="font-semibold text-teal-400 cursor-pointer hover:underline"
-          onClick={() => router.push("/login")}
+          onClick={() => router.replace(authIntentHref("/login", window.location.search))}
         >
           Login
         </span>

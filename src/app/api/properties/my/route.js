@@ -1,12 +1,3 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
 import Property from "@/models/Property";
-import { getAuthUser } from "@/lib/getAuthUser";
-
-export async function GET() {
-  await connectDB();
-  const user = await getAuthUser();
-
-  const properties = await Property.find({ createdBy: user._id });
-  return NextResponse.json({ properties });
-}
+import { protectedRoute,json } from "@/lib/apiProtection";
+export const GET=protectedRoute(async(req,ctx,user)=>json({properties:await Property.find({owner:user._id}).sort({createdAt:-1}).lean().maxTimeMS(8000)}));

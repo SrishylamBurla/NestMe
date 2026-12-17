@@ -24,11 +24,11 @@ export const authApi = api.injectEndpoints({
         url: "/auth/logout",
         method: "POST",
       }),
-      invalidatesTags: ["User"],
+      // All authenticated cache entries are cleared by useSignOut after success.
     }),
 
     getMe: builder.query({
-      query: () => "/auth/me",
+      query: () => ({ url: "/auth/me", cache: "no-store" }),
       providesTags: ["User"],
     }),
 

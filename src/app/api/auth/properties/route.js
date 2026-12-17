@@ -4,11 +4,11 @@ import Property from "@/models/Property";
 import { getAuthUser } from "@/lib/getAuthUser";
 import AgentProfile from "@/models/AgentProfile";
 
-export async function GET() {
+export async function GET(req) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json(

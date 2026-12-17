@@ -5,11 +5,11 @@ import { getAuthUser } from "@/lib/getAuthUser";
 
 import SupportTicket from "@/models/SupportTicket";
 
-export async function GET() {
+export async function GET(req) {
   try {
     await connectDB();
 
-    const admin = await getAuthUser();
+    const admin = await getAuthUser(req);
 
     if (!admin || admin.role !== "admin") {
       return NextResponse.json(

@@ -31,30 +31,37 @@ function text(params, key) {
   return value;
 }
 
-export function buildPropertyMapQuery(params) {
-  const north = number(params, "north", -90, 90, true);
-  const south = number(params, "south", -90, 90, true);
-  const east = number(params, "east", -180, 180, true);
-  const west = number(params, "west", -180, 180, true);
-  if (north <= south) fail("north must exceed south");
-  if (east === west) fail("east and west must differ");
+export const BOUND_KEYS = ["north", "south", "east", "west"];
 
-  const query = {
-    approvalStatus: "approved",
-    listingStatus: "available",
-    "location.lat": { $gte: south, $lte: north, $type: "number" },
-  };
+export function buildPropertyMapQuery(params) {
+  return buildPropertySearchQuery(params, { requireBounds: true });
+}
+
+// Text-only searches include listings without coordinates. A map area is an
+// explicit filter, not an implicit Hyderabad or current-viewport restriction.
+export function buildPropertySearchQuery(params, { requireBounds = false } = {}) {
+  const query = { approvalStatus: "approved", listingStatus: "available" };
   const conditions = [];
-  if (west < east) {
-    query["location.lng"] = { $gte: west, $lte: east, $type: "number" };
-  } else {
-    conditions.push({ $or: [
-      { "location.lng": { $gte: west, $lte: 180, $type: "number" } },
-      { "location.lng": { $gte: -180, $lte: east, $type: "number" } },
-    ] });
+  let bounds = null;
+  if (requireBounds || BOUND_KEYS.some(key => params.has(key))) {
+    const north = number(params, "north", -90, 90, true);
+    const south = number(params, "south", -90, 90, true);
+    const east = number(params, "east", -180, 180, true);
+    const west = number(params, "west", -180, 180, true);
+    if (north <= south) fail("north must exceed south");
+    if (east === west) fail("east and west must differ");
+    bounds = { north, south, east, west };
+    query["location.lat"] = { $gte: south, $lte: north, $type: "number" };
+    if (west < east) {
+      query["location.lng"] = { $gte: west, $lte: east, $type: "number" };
+    } else {
+      conditions.push({ $or: [
+        { "location.lng": { $gte: west, $lte: 180, $type: "number" } },
+        { "location.lng": { $gte: -180, $lte: east, $type: "number" } },
+      ] });
+    }
+    conditions.push({ $nor: [{ "location.lat": 0, "location.lng": 0 }] });
   }
-  // (0,0) is usually a missing-location placeholder in property feeds.
-  conditions.push({ $nor: [{ "location.lat": 0, "location.lng": 0 }] });
 
   for (const [key, allowed] of [
     ["listingType", ["sale", "rent", "lease"]],
@@ -98,6 +105,7 @@ export function buildPropertyMapQuery(params) {
   if (localities.length) conditions.push(localityCondition(localities));
   const polygonRaw = params.get("polygon");
   if (polygonRaw) {
+    if (!bounds) fail("A drawn boundary requires map bounds");
     if (polygonRaw.length > 5000) fail("Polygon is too large");
     let polygon;
     try { polygon = JSON.parse(polygonRaw); } catch { fail("Invalid polygon"); }
@@ -126,5 +134,5 @@ export function buildPropertyMapQuery(params) {
     priceHigh: { priceValue: -1, _id: -1 },
   };
   if (!Object.hasOwn(sorts, sortKey)) fail("Invalid sort");
-  return { query, limit, sort: sorts[sortKey], bounds: { north, south, east, west } };
+  return { query, limit, sort: sorts[sortKey], bounds };
 }

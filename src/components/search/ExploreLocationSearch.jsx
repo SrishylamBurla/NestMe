@@ -185,7 +185,7 @@ export default function ExploreLocationSearch({value,onChange,selected,onSelect,
       </div>
       {loading&&<p className="p-2 text-xs text-slate-500">Searching locations…</p>}
       {error&&<p className="p-2 text-xs text-red-700">{error}</p>}
-      {!loading&&!error&&!options.length&&<p className="p-2 text-xs text-slate-500">No matching locations. You can still search project names using Apply filters.</p>}
+      {!loading&&!error&&!options.length&&<p className="p-2 text-xs text-slate-500">No matching locations. You can still enter a city, locality or project and search.</p>}
       {selected.length>=8&&<p className="p-2 text-xs text-slate-500">Maximum 8 selected locations.</p>}
       <p className="border-t px-2 pt-2 text-[11px] text-slate-500">Suggestions are based on NestMe&apos;s available mapped listings.</p>
     </div>}

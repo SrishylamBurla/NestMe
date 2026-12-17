@@ -40,5 +40,6 @@ const subscriptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+subscriptionSchema.index({user:1,status:1,endDate:-1});
 export default mongoose.models.Subscription ||
   mongoose.model("Subscription", subscriptionSchema);

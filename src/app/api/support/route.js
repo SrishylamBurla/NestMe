@@ -13,7 +13,7 @@ export async function POST(req) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json(
@@ -91,11 +91,11 @@ export async function POST(req) {
 /* ==========================================
    GET MY TICKETS
 ========================================== */
-export async function GET() {
+export async function GET(req) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json(

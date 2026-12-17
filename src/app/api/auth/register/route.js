@@ -1,86 +1,18 @@
-import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import connectDB from "@/lib/db";
 import User from "@/models/User";
-import AgentProfile from "@/models/AgentProfile";
-
+import { authResponse } from "@/lib/authResponses";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+import { normalizeEmail,validPassword } from "@/lib/securityRules";
 export async function POST(req) {
-  try {
+  try{
+    const {name,email:rawEmail,password}=await readJson(req);
+    const email=normalizeEmail(rawEmail);
+    if(typeof name!=="string"||!name.trim()||name.trim().length>100||!email||!validPassword(password))return json({message:"Enter a name, valid email and password (8 characters minimum, up to 72 UTF-8 bytes)."},400);
+    const denied=await rateLimit("register",clientKey(req),15);if(denied)return denied;
     await connectDB();
-
-    const { name, email, password, role = "user" } = await req.json();
-
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { message: "All fields are required" },
-        { status: 400 },
-      );
-    }
-
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return NextResponse.json(
-        { message: "Email already registered" },
-        { status: 409 },
-      );
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-      role,
-    });
-    let agentProfileId = null;
-
-    // if (role === "agent") {
-    //   const agent = await AgentProfile.create({
-    //     user: user._id,
-    //     designation: "New Agent",
-    //     city: "Not specified",
-    //     experienceYears: 0,
-    //     phone: "",
-    //     verified: false,
-    //   });
-
-    //   agentProfileId = agent._id;
-    // }
-
-    // 🔐 JWT
-    const token = jwt.sign(
-      { id: user._id, role: user.role, agentProfileId },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" },
-    );
-
-    const response = NextResponse.json(
-      {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        agentProfileId,
-      },
-      { status: 201 },
-    );
-
-    response.cookies.set("token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "development" ? false : true,
-      sameSite: "strict",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7,
-    });
-
-    return response;
-  } catch (error) {
-    console.error("REGISTER ERROR:", error);
-    return NextResponse.json(
-      { message: "Registration failed" },
-      { status: 500 },
-    );
-  }
+    if(await User.exists({email}))return json({message:"Email already registered"},409);
+    const user=await User.create({name:name.trim(),email,password:await bcrypt.hash(password,12),role:"user"});
+    return authResponse(user,201);
+  }catch(e){return apiFailure(e);}
 }

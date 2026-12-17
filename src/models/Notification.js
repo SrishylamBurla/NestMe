@@ -47,6 +47,8 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+notificationSchema.index({user:1,createdAt:-1});
+notificationSchema.index({user:1,isRead:1});
 notificationSchema.index({user:1,alertKey:1}, {unique:true,partialFilterExpression:{alertKey:{$type:"string"}}});
 
 export default mongoose.models.Notification ||

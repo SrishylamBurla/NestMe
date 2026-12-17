@@ -1,59 +1,18 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import Subscription from "@/models/Subscription";
+import mongoose from "mongoose";
 import User from "@/models/User";
-import { getAuthUser } from "@/lib/getAuthUser";
-
-export async function POST() {
-  await connectDB();
-
-  const user = await getAuthUser();
-
-  if (!user) {
-    return NextResponse.json(
-      { message: "Unauthorized" },
-      { status: 401 }
-    );
-  }
-
-  const subscription = await Subscription.findOne({
-    user: user._id,
-    status: 'active'
-  })
-    .sort({
-      createdAt: -1
-    });
-  if (!subscription) {
-    return NextResponse.json(
-      { message: "No active subscription" },
-      { status: 404 }
-    );
-  }
-
-  // Cancel subscription
-  await Subscription.updateMany({
-    user: user._id,
-    status: 'active'
-  }, {
-    $set: {
-      status: 'cancelled'
-    }
+import Subscription from "@/models/Subscription";
+import { protectedRoute,json,ApiError } from "@/lib/apiProtection";
+import { activeSubscriptionQuery } from "@/lib/securityRules";
+export const POST=protectedRoute(async(req,ctx,user)=>{
+ const session=await mongoose.startSession();
+ try{
+  await session.withTransaction(async()=>{
+   const account=await User.findOneAndUpdate({_id:user._id,role:{$ne:"admin"},accountStatus:{$nin:["suspended","deleted"]}},{$inc:{securityRevision:1}},{new:true,session});
+   if(!account)throw new ApiError("Account unavailable",403);
+   if(!await Subscription.exists(activeSubscriptionQuery(user._id)).session(session))throw new ApiError("No active subscription",404);
+   await Subscription.updateMany({user:user._id,status:"active"},{$set:{status:"cancelled"}},{session});
+   await User.updateOne({_id:user._id},{$set:{role:"user",agentProfileId:null,subscriptionId:null}},{session});
   });
-
-  // 🔥 IMMEDIATE DOWNGRADE
-  user.role='user';
-user.agentProfileId=null;
-user.subscriptionId=null;
-
-await user.save();
-
-  return NextResponse.json({
-  success: true,
-  message: "Subscription cancelled successfully.",
-  user: {
-    role: user.role,
-    agentProfileId: user.agentProfileId,
-    subscriptionId: user.subscriptionId,
-  },
-});
-}
+  return json({success:true,message:"Subscription cancelled successfully.",user:{role:"user",agentProfileId:null,subscriptionId:null}});
+ }finally{await session.endSession();}
+},["agent","user"]);

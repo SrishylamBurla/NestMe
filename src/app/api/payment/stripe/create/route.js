@@ -1,45 +1,16 @@
-import stripe from '@/lib/stripe';
-import { NextResponse } from 'next/server';
-import { getAuthUser } from '@/lib/getAuthUser';
-
-export async function POST(req) {
-    const user = await getAuthUser();
-    if (!user) {
-        return NextResponse.json({
-            success: false
-        },
-            { status: 401 }
-        )
-    }
-    const { plan } = await req.json();
-
-    const prices = { basic: 1200 };
-
-    const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card'],
-        mode: 'payment',
-        line_items: [{
-            price_data: {
-                currency: 'usd',
-                product_data: {
-                    name: 'NestMe Agent Plan'
-                },
-                unit_amount: prices[plan]
-            },
-            quantity: 1
-        }
-        ],
-        metadata: {
-            userId: user._id.toString(),
-            plan
-        },
-        success_url:
-            `${process.env.NEXT_PUBLIC_APP_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url:
-            `${process.env.NEXT_PUBLIC_APP_URL}/subscribe`
-    });
-
-    return NextResponse.json({
-        url: session.url
-    });
-}
+import { protectedRoute,readJson,json,rateLimit } from "@/lib/apiProtection";
+import { BASIC_PLAN } from "@/lib/securityRules";
+import { stripeClient } from "@/lib/paymentProviders";
+import PaymentOrder from "@/models/PaymentOrder";
+export const POST=protectedRoute(async(req,ctx,user)=>{
+ const {plan}=await readJson(req);if(plan!=="basic")return json({message:"Invalid plan"},400);
+ const denied=await rateLimit("stripe-order",user._id,10);if(denied)return denied;
+ const base=process.env.NEXT_PUBLIC_APP_URL||"https://www.nestme.in";
+ const session=await stripeClient().checkout.sessions.create({
+  payment_method_types:["card"],mode:"payment",
+  line_items:[{price_data:{currency:"usd",product_data:{name:"NestMe Agent Plan"},unit_amount:BASIC_PLAN.stripeAmount},quantity:1}],
+  metadata:{userId:String(user._id),plan},success_url:base.replace(/\/$/,"")+"/payment-success?session_id={CHECKOUT_SESSION_ID}",cancel_url:base.replace(/\/$/,"")+"/subscribe"
+ });
+ await PaymentOrder.create({_id:"stripe:"+session.id,provider:"stripe",externalId:session.id,user:user._id,plan,amount:BASIC_PLAN.stripeAmount,currency:"usd"});
+ return json({url:session.url});
+},["user","agent"]);

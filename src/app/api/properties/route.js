@@ -1,16 +1,15 @@
+import { buildPropertySearchQuery, MapQueryError } from "@/lib/propertyMapQuery";
+import { createListingAtomically } from "@/lib/listingQuota";
+import { ApiError, rateLimit } from "@/lib/apiProtection";
 import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
-import jwt from "jsonwebtoken";
 import connectDB from "@/lib/db";
-import { cookies } from "next/headers";
 import Property from "@/models/Property";
-import AgentProfile from "@/models/AgentProfile";
 import User from "@/models/User";
 import Notification from "@/models/Notification";
 import { propertyUnderReviewTemplate } from "@/lib/propertyUnderReviewTemplate";
 import { sendEmail } from "@/lib/sendEmail";
-import upload from "@/lib/multer";
 import cloudinary from "@/lib/cloudinary";
 import streamifier from "streamifier";
 import { sendNotification } from "@/lib/socket";
@@ -20,102 +19,19 @@ export async function GET(req) {
   try {
     await connectDB();
 
-    const { searchParams } = new URL(req.url);
-
-    const page = Math.max(Number(searchParams.get("page")) || 1, 1);
-    const limit = Math.min(Number(searchParams.get("limit")) || 8, 20);
-    const skip = (page - 1) * limit;
-
-    /* ================= BASE QUERY ================= */
-    const query = {
-      approvalStatus: "approved",
-    };
-
-    const exclude = searchParams.get("exclude");
-    if (exclude && /^[a-f0-9]{24}$/i.test(exclude)) query._id = { $ne: exclude };
-
-    /* ================= SEARCH ================= */
-    const q = searchParams.get("q");
-    if (q && q.trim().length > 1) {
-      query.$or = [
-        { title: { $regex: q, $options: "i" } },
-        { city: { $regex: q, $options: "i" } },
-        { address: { $regex: q, $options: "i" } },
-      ];
-    }
-
-    /* ================= LISTING TYPE ================= */
-    const listingType = searchParams.get("listingType");
-    if (listingType) {
-      query.listingType = listingType;
-    }
-
-    /* ================= PROPERTY TYPE ================= */
-    const propertyType = searchParams.get("propertyType");
-    if (propertyType) {
-      query.propertyType = propertyType;
-    }
-
-    /* ================= CITY ================= */
-    const city = searchParams.get("city");
-    if (city && city.trim()) {
-      query.city = { $regex: city, $options: "i" };
-    }
-
-    /* ================= BEDS ================= */
-    const bedsParam = searchParams.get("beds");
-    if (bedsParam) {
-      const beds = Number(bedsParam);
-      if (!Number.isNaN(beds) && beds > 0) {
-        query.beds = beds;
-      }
-    }
-
-    /* ================= PRICE FILTER ================= */
-    const maxPriceParam = searchParams.get("maxPrice");
-    if (maxPriceParam) {
-      const maxPrice = Number(maxPriceParam);
-      if (!Number.isNaN(maxPrice) && maxPrice > 0) {
-        query.priceValue = { $lte: maxPrice };
-      }
-    }
-
-    /* ================= SORTING ================= */
-    const sortParam = searchParams.get("sort");
-
-    let sortOption = { createdAt: -1 }; // default latest
-
-    if (sortParam === "oldest") {
-      sortOption = { createdAt: 1 };
-    }
-
-    if (sortParam === "priceHigh") {
-      sortOption = { priceValue: -1 };
-    }
-
-    if (sortParam === "priceLow") {
-      sortOption = { priceValue: 1 };
-    }
-
-    /* ================= FETCH ================= */
-    const properties = await Property.find(query)
-      .sort(sortOption)
-      .skip(skip)
-      .limit(limit + 1)
-      .populate({
-        path: "agent",
-        populate: { path: "user", select: "name avatar" },
-      });
-
-    const hasMore = properties.length > limit;
-    if (hasMore) properties.pop();
-
-    return NextResponse.json({
-      properties,
-      page,
-      hasMore,
-    });
+    const {searchParams}=new URL(req.url);
+    // Existing mobile clients retain their response shape and page size.
+    const page=Number(searchParams.get("page")||1),limit=Number(searchParams.get("limit")||8);
+    if(!Number.isInteger(page)||page<1||page>1000||!Number.isInteger(limit)||limit<1||limit>20)return NextResponse.json({message:"Invalid pagination"},{status:400});
+    const {query,sort}=buildPropertySearchQuery(searchParams);
+    const exclude=searchParams.get("exclude");
+    if(exclude&&/^[a-f0-9]{24}$/i.test(exclude))query._id={$ne:exclude};
+    const properties=await Property.find(query).sort(sort).skip((page-1)*limit).limit(limit+1).select("title description listingType propertyType approvalStatus listingStatus priceLabel priceValue pricePerSqFt city state address location beds baths areaSqFt furnishing facing images amenities owner agent viewsCount createdAt updatedAt").populate({path:"agent",select:"user designation city verified rating",populate:{path:"user",select:"name avatar"}}).lean().maxTimeMS(8000);
+    const hasMore=properties.length>limit;
+    if(hasMore)properties.pop();
+    return NextResponse.json({properties,page,hasMore},{headers:{"Cache-Control":"no-store"}});
   } catch (error) {
+    if(error instanceof MapQueryError)return NextResponse.json({message:error.message},{status:400});
     console.error("GET PROPERTIES ERROR:", error);
     return NextResponse.json(
       { message: "Failed to fetch properties" },
@@ -126,52 +42,9 @@ export async function GET(req) {
 
 // POST – ADD PROPERTY
 
-function runMiddleware(req, res, fn) {
-  return new Promise((resolve, reject) => {
-    fn(req, res, (result) => {
-      if (result instanceof Error) return reject(result);
-      return resolve(result);
-    });
-  });
-}
-
-async function sendPushNotificationToUsers({ title, body, url }) {
-  try {
-    const users = await User.find({
-      pushTokens: { $exists: true, $ne: [] },
-    }).select("pushTokens");
-
-    const tokens = users.flatMap((u) => u.pushTokens || []);
-
-    if (!tokens.length) {
-      return;
-    }
-
-    const messages = tokens.map((token) => ({
-      to: token,
-      sound: "default",
-      priority: "high",
-      channelId: "default",
-      title,
-      body,
-      data: { url },
-    }));
-
-    const response = await fetch("https://exp.host/--/api/v2/push/send", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(messages),
-    });
-
-    const result = await response.json();
-  } catch (err) {
-    console.error("Push error:", err);
-  }
-}
-
 export async function POST(req) {
+  let uploadedImages=[];
+  let committed=false;
   try {
     await connectDB();
 
@@ -197,26 +70,8 @@ export async function POST(req) {
       }
     }
 
-    /* ==============================
-       🔥 AGENT PROFILE
-    ============================== */
-    let agentProfileId = null;
-
-    if (user.role === "agent") {
-      const agentProfile = await AgentProfile.findOne({
-        user: user._id,
-      });
-
-      if (!agentProfile) {
-        return NextResponse.json(
-          { message: "Agent profile not found" },
-          { status: 400 },
-        );
-      }
-
-      agentProfileId = agentProfile._id;
-    }
-
+    const denied=await rateLimit("property-create",user._id,30);if(denied)return denied;
+    if(Number(req.headers.get("content-length")||0)>32*1024*1024)return NextResponse.json({message:"Request too large"},{status:413});
     /* ==============================
        📦 READ FORM DATA
     ============================== */
@@ -237,30 +92,16 @@ export async function POST(req) {
       );
     }
 
-    let uploadedImages = [];
+
 
     /* ==============================
        ☁️ UPLOAD IMAGES TO CLOUDINARY
     ============================== */
     for (const file of imageFiles) {
-      if (!file || !file.name) continue;
-
-      // Validate file type
-      if (!file.type.startsWith("image/")) {
-        return NextResponse.json(
-          { message: "Only image files are allowed" },
-          { status: 400 },
-        );
-      }
-
-      // Validate file size (5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        return NextResponse.json(
-          { message: "Each image must be less than 5MB" },
-          { status: 400 },
-        );
-      }
-
+      if (!file || typeof file==="string" || !file.name || !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>5*1024*1024 || file.size===0)
+        return NextResponse.json({message:"Use JPG, PNG or WebP images under 5 MB"},{status:400});
+    }
+    for (const file of imageFiles) {
       const buffer = Buffer.from(await file.arrayBuffer());
 
       const uploadFromBuffer = () =>
@@ -294,7 +135,7 @@ export async function POST(req) {
     /* ==============================
        🏠 CREATE PROPERTY
     ============================== */
-    const property = await Property.create({
+    const property = await createListingAtomically(user._id,{
       title: formData.get("title"),
       description: formData.get("description"),
       listingType: formData.get("listingType"),
@@ -313,30 +154,10 @@ export async function POST(req) {
       amenities: formData.getAll("amenities[]"),
       location,
       images: uploadedImages,
-      owner: user._id,
-      agent: user.role === "agent" ? agentProfileId : null,
-      approvalStatus: "pending",
     });
-    await User.findByIdAndUpdate(user._id, {
-      $inc: {
-        propertiesPosted: 1,
-      },
-    });
-    /* ==============================
-       📈 INCREMENT AGENT LISTINGS
-    ============================== */
-    if (agentProfileId) {
-      await AgentProfile.findByIdAndUpdate(agentProfileId, {
-        $inc: { totalListings: 1 },
-      });
-    }
-
-    await sendPushNotificationToUsers({
-      title: "🔥 New Property Listed",
-      body: property.title,
-      url: `${process.env.CLIENT_URL}/properties/${property._id}`,
-    });
-
+    committed=true;
+    // Never broadcast unapproved properties. Notification failure must not undo a successful listing.
+    try {
     /* ==============================
        🔔 USER NOTIFICATION
     ============================== */
@@ -363,7 +184,7 @@ export async function POST(req) {
     const admins = await User.find({ role: "admin" }).select("_id email name");
 
     if (admins.length) {
-      admins.forEach(async (admin) => {
+      for (const admin of admins) {
         const notification = await Notification.create({
           user: admin._id,
           title: "New Property Pending Approval",
@@ -381,7 +202,7 @@ export async function POST(req) {
         //   type: "system",
         //   link: "/admin/properties",
         // });
-      });
+      }
     }
 
     /* ==============================
@@ -435,8 +256,11 @@ export async function POST(req) {
       }
     }
 
+    } catch (err) { console.error("Property notification delivery failed",err.name); }
     return NextResponse.json(property, { status: 201 });
   } catch (error) {
+    if(!committed) await Promise.allSettled(uploadedImages.map(img=>cloudinary.uploader.destroy(img.public_id)));
+    if(error instanceof ApiError)return NextResponse.json({message:error.message},{status:error.status});
     if (error instanceof PropertyInputError || error.name === "ValidationError") return NextResponse.json({ message: error.message }, { status: 400 });
     console.error(error);
 

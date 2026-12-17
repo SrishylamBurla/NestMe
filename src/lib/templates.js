@@ -1,3 +1,4 @@
+import { emailLinkToken } from "./emailLinks.js";
 export const leadEmailTemplate = ({
   property,
   lead,
@@ -76,7 +77,7 @@ export const leadEmailTemplate = ({
                   ₹ ${property.priceLabel}
                 </p>
 
-                <img src="${process.env.CLIENT_URL}/api/email/track?email=${lead.user?.email}" width="1" height="1" />
+                <img src="${process.env.CLIENT_URL}/api/email/track?email=${encodeURIComponent(lead.user?.email||"")}&amp;token=${emailLinkToken("track",lead.user?.email)}" width="1" height="1" />
 
 
                 <hr style="border:none; border-top:1px solid #e5e7eb; margin:20px 0;" />
@@ -126,7 +127,7 @@ export const leadEmailTemplate = ({
                 © ${new Date().getFullYear()} NestMe  
                 <br/>
                 Verified Listings • Secure Platform • Direct Connect
-                <a href="${process.env.CLIENT_URL}/api/email/unsubscribe?email=${lead.user?.email}"
+                <a href="${process.env.CLIENT_URL}/api/email/unSubscribe?email=${encodeURIComponent(lead.user?.email||"")}&amp;token=${emailLinkToken("unsubscribe",lead.user?.email)}"
    style="color:#6b7280; text-decoration:underline;">
    Unsubscribe from emails
 </a>

@@ -1,3 +1,4 @@
+import { rateLimit, clientKey } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Property from "@/models/Property";
@@ -13,6 +14,7 @@ export async function GET(req) {
   if (q.length > 100) return NextResponse.json({message:"Search is too long"}, {status:400,headers});
   if (q.length === 1) return NextResponse.json({locations:[]}, {headers});
   try {
+    const denied=await rateLimit("public-locations",clientKey(req),180,60);if(denied)return denied;
     await connectDB();
     const match = {
       approvalStatus:"approved", listingStatus:"available",

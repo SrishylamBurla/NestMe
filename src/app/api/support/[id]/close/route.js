@@ -8,7 +8,7 @@ import SupportTicket from "@/models/SupportTicket";
 export async function PATCH(req, context) {
   try {
     await connectDB();
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
     const { id } = await context.params;
     const ticket = await SupportTicket.findById(id);
 

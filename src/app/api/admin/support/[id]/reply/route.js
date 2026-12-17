@@ -10,7 +10,7 @@ export async function POST(req, context) {
   try {
     await connectDB();
 
-    const admin = await getAuthUser();
+    const admin = await getAuthUser(req);
 
     if (!admin || admin.role !== "admin") {
       return NextResponse.json(
@@ -28,9 +28,6 @@ export async function POST(req, context) {
 
     const ticket = await SupportTicket.findById(id);
 
-    if (!ticket.assignedTo) {
-      ticket.assignedTo = admin._id;
-    }
 
     if (!ticket) {
       return NextResponse.json(
@@ -44,6 +41,8 @@ export async function POST(req, context) {
       );
     }
 
+    if (!ticket.assignedTo) ticket.assignedTo=admin._id;
+    if(ticket.status==="closed")return NextResponse.json({message:"Ticket is closed"},{status:400});
     const body = await req.json();
 
     const { message } = body;

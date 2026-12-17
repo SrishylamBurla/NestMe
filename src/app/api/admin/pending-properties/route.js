@@ -3,10 +3,10 @@ import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/getAuthUser";
 import Property from "@/models/Property";
 
-export async function GET() {
+export async function GET(req) {
   await connectDB();
 
-  const user = await getAuthUser();
+  const user = await getAuthUser(req);
   if (!user || user.role !== "admin")
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 

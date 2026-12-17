@@ -12,7 +12,7 @@ export async function GET(req, context) {
 
 
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json(

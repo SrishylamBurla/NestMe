@@ -1,9 +1,13 @@
 "use client";
 import { validatePropertyForm } from "@/lib/propertyValidation";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import toast from "react-hot-toast";
+import { useAuth } from "@/hooks/useAuth";
+import { isListingDraftDirty } from "@/lib/listingNavigation";
 import { useRouter } from "next/navigation";
-import { useAddPropertyMutation } from "@/store/services/PropertiesApi";
+import { useAddPropertyMutation, useGetListingAccessQuery } from "@/store/services/PropertiesApi";
 import Image from "next/image";
 // import MapPicker from "@/components/MapPicker";
 import dynamic from "next/dynamic";
@@ -18,14 +22,7 @@ const MapPicker = dynamic(
   }
 );
 
-export default function AddPropertyPage() {
-  const router = useRouter();
-  const [addProperty, { isLoading }] = useAddPropertyMutation();
-
-  const [listingType, setListingType] = useState("sale");
-  const [imageFiles, setImageFiles] = useState([]);
-
-  const [form, setForm] = useState({
+const INITIAL_FORM = {
     title: "",
     description: "",
 
@@ -53,7 +50,40 @@ export default function AddPropertyPage() {
 
     amenities: [],
 
+};
+
+export default function AddPropertyPage() {
+  const router = useRouter();
+  const [addProperty, { isLoading }] = useAddPropertyMutation();
+
+  const [listingType, setListingType] = useState("sale");
+  const [imageFiles, setImageFiles] = useState([]);
+
+  const [form, setForm] = useState(INITIAL_FORM);
+  const [error, setError] = useState("");
+  const discardDialog = useRef(null);
+  const leaving = useRef(false);
+  const submitting = useRef(false);
+  const { user, isLoading: authLoading, isError: authError, refetch: retryAuth } = useAuth();
+  const { currentData: access, isError: accessError, refetch: retryAccess } = useGetListingAccessQuery(user?._id, {
+    skip: !user?._id,
+    refetchOnMountOrArgChange: true,
   });
+
+  const dirty = isListingDraftDirty(form, INITIAL_FORM, listingType, imageFiles.length);
+  const canPost = !!user && !authError && !accessError && access?.canPost === true;
+
+  function leavePage() {
+    if (leaving.current || submitting.current) return;
+    leaving.current = true;
+    router.replace("/");
+  }
+
+  function requestClose() {
+    if (leaving.current || submitting.current) return;
+    if (!dirty) leavePage();
+    else if (!discardDialog.current?.open) discardDialog.current?.showModal();
+  }
 
   /* ------------------ */
   /* HELPERS */
@@ -71,12 +101,14 @@ export default function AddPropertyPage() {
   };
 
   const submitHandler = async () => {
+    if (!canPost || submitting.current || leaving.current) return;
+    setError("");
     if (!form.title || !form.priceValue || !form.city) {
-      alert("Title, Price and City are required");
+      setError("Title, price and city are required.");
       return;
     }
 
-    try { validatePropertyForm(form); } catch (error) { alert(error.message); return; }
+    try { validatePropertyForm(form); } catch (error) { setError(error.message); return; }
     const formData = new FormData();
 
     // Text fields
@@ -95,12 +127,23 @@ export default function AddPropertyPage() {
       formData.append("images", file);
     });
 
+    submitting.current = true;
     try {
       await addProperty(formData).unwrap();
-      router.push("/");
+      leaving.current = true;
+      toast.success("Property submitted for approval.");
+      const agentId = user?.agentProfileId;
+      router.replace(access.role === "agent" && typeof agentId === "string" && /^[a-f0-9]{24}$/i.test(agentId)
+        ? `/agents/${agentId}/properties`
+        : "/my-properties");
     } catch (err) {
-      console.error("ADD PROPERTY FAILED", err);
-      alert(err?.data?.message || "Failed to create property");
+      setError(err?.data?.message || "Failed to create property. Please try again.");
+      if (err?.status === 403 || err?.status === 401) {
+        retryAccess();
+        retryAuth();
+      }
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -113,8 +156,11 @@ export default function AddPropertyPage() {
         <div className="sticky top-0 z-50 bg-white border-b">
           <div className="h-16 px-4 flex items-center justify-between">
             <button
-              onClick={() => router.back()}
-              className="size-10 rounded-full hover:bg-gray-200"
+              onClick={requestClose}
+              type="button"
+              aria-label="Close add property"
+              disabled={isLoading}
+              className="size-10 rounded-full hover:bg-gray-200 disabled:opacity-50"
             >
               ✕
             </button>
@@ -123,17 +169,31 @@ export default function AddPropertyPage() {
 
             <button
               onClick={submitHandler}
-              disabled={isLoading}
-              className="font-bold text-black disabled:opacity-50"
+              disabled={isLoading || !canPost}
+              className="invisible font-bold text-black disabled:opacity-50 lg:visible"
             >
               {isLoading ? "Saving..." : "Save"}
             </button>
           </div>
         </div>
 
-        <div className="flex flex-1">
+        {error && <div role="alert" className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">{error}</div>}
+        {!canPost ? (
+          <div className="flex flex-1 items-start justify-center px-4 py-10 sm:py-16">
+            <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+              {authError || accessError ? <><h1 className="text-2xl font-bold">Could not check your listing access</h1><p className="mt-2 text-sm text-slate-600">Refresh your account before posting so we can confirm your listing allowance.</p><button type="button" onClick={() => authError ? retryAuth() : retryAccess()} className="mt-5 w-full rounded-xl bg-teal-700 px-4 py-3 font-semibold text-white">Try again</button></>
+                : (!user && authLoading) || (user && !access) ? <p role="status" className="font-semibold text-slate-600">Checking your listing access…</p>
+                : !user ? <><h1 className="text-2xl font-bold">List your property on NestMe</h1><p className="mt-2 text-sm text-slate-600">Sign in or create a free account to post your first property. You will return here after signing in.</p><Link replace href="/login?next=%2Fadd-property" className="mt-5 block rounded-xl bg-teal-700 px-4 py-3 text-center font-semibold text-white">Sign in / Register</Link></>
+                : <><span className="material-symbols-outlined mb-3 text-4xl text-teal-700" aria-hidden="true">real_estate_agent</span><h1 className="text-2xl font-bold">Your free listing limit is reached</h1><p className="mt-2 text-sm leading-relaxed text-slate-600">Your standard account includes one free property listing. Subscribe to NestMe Agent to post unlimited properties while your subscription is active.</p><ul className="mt-5 space-y-2 text-sm font-medium text-slate-700"><li>✓ Unlimited property listings</li><li>✓ Dedicated agent dashboard</li><li>✓ Manage leads, enquiries and visits</li><li>✓ Track listing performance</li></ul><Link href="/subscribe" className="mt-6 block rounded-xl bg-teal-700 px-4 py-3 text-center font-semibold text-white">View subscription plans</Link><Link href="/my-properties" className="mt-3 block rounded-xl border border-slate-200 px-4 py-3 text-center font-semibold text-slate-700">Manage my properties</Link></>}
+              </div>
+            </div>
+          ) : <>
+        <div className="mx-4 mt-4 rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm font-medium text-teal-900">
+          {access.role === "agent" ? "Active agent subscription · Unlimited listings" : access.role === "admin" ? "Administrator listing access" : "Standard account · Your free listing is available"}
+        </div>
+        <div className="flex flex-1 min-w-0">
           {/* FORM */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="min-w-0 flex-1 overflow-y-auto">
             <div className="max-w-[720px] mx-auto pb-24">
               {/* LISTING TYPE */}
               <div className="p-4">
@@ -434,12 +494,22 @@ export default function AddPropertyPage() {
         <div className="lg:hidden sticky bottom-0 bg-white border-t p-4">
           <button
             onClick={submitHandler}
-            className="w-full h-12 bg-teal-700 text-white rounded-xl font-bold"
+            disabled={isLoading || !canPost}
+            className="w-full h-12 bg-teal-700 text-white rounded-xl font-bold disabled:opacity-50"
           >
-            Save Property
+            {isLoading ? "Saving…" : "Submit for approval"}
           </button>
         </div>
+        </>}
       </div>
+      <dialog ref={discardDialog} aria-labelledby="discard-title" aria-describedby="discard-description" className="m-auto w-[calc(100%_-_2rem)] max-w-sm rounded-2xl border-0 bg-white p-6 shadow-2xl backdrop:bg-slate-950/50">
+          <h2 id="discard-title" className="text-lg font-bold text-slate-900">Discard your changes?</h2>
+          <p id="discard-description" className="mt-2 text-sm text-slate-600">Your unsaved property details will be lost.</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => discardDialog.current?.close()} className="rounded-xl border border-slate-200 px-4 py-2 font-semibold text-slate-700">Keep editing</button>
+            <button type="button" onClick={leavePage} className="rounded-xl bg-teal-700 px-4 py-2 font-semibold text-white">Discard and exit</button>
+          </div>
+      </dialog>
     </div>
   );
 }
@@ -490,224 +560,3 @@ function Counter({ label, value, onChange }) {
     </div>
   );
 }
-
-// "use client";
-
-// import { useState } from "react";
-// import { useRouter } from "next/navigation";
-// import { useAddPropertyMutation } from "@/store/services/PropertiesApi";
-
-// const PROPERTY_TYPES = ["apartment", "villa", "plot", "office"];
-// const AMENITIES = [
-//   "Power Backup",
-//   "24/7 Water",
-//   "Lift",
-//   "Gymnasium",
-//   "Swimming Pool",
-//   "Vastu Compliant",
-//   "Security",
-// ];
-
-// export default function AddPropertyPage() {
-//   const router = useRouter();
-//   const [addProperty, { isLoading }] = useAddPropertyMutation();
-
-//   const [form, setForm] = useState({
-//     title: "",
-//     priceValue: "",
-//     propertyType: "apartment",
-//     beds: 2,
-//     baths: 2,
-//     areaSqFt: "",
-//     address: "",
-//     city: "",
-//     state: "",
-//     lat: "",
-//     lng: "",
-//     description: "",
-//     amenities: [],
-//     images: [],
-//     status: "active",
-//   });
-
-//   const update = (key, value) =>
-//     setForm((prev) => ({ ...prev, [key]: value }));
-
-//   const toggleAmenity = (a) =>
-//     setForm((prev) => ({
-//       ...prev,
-//       amenities: prev.amenities.includes(a)
-//         ? prev.amenities.filter((x) => x !== a)
-//         : [...prev.amenities, a],
-//     }));
-
-//   const submitHandler = async () => {
-//     if (!form.title || !form.priceValue || !form.city) {
-//       return alert("Title, Price & City required");
-//     }
-
-//     const payload = {
-//       title: form.title,
-//       propertyType: form.propertyType,
-//       priceValue: Number(form.priceValue),
-//       city: form.city,
-//       state: form.state,
-//       address: form.address,
-//       beds: form.beds,
-//       baths: form.baths,
-//       areaSqFt: Number(form.areaSqFt),
-//       description: form.description,
-//       status: form.status,
-//       amenities: form.amenities,
-//       images: form.images,
-//       location: {
-//         lat: form.lat ? Number(form.lat) : null,
-//         lng: form.lng ? Number(form.lng) : null,
-//       },
-//     };
-
-//     await addProperty(payload).unwrap();
-//     router.push("/");
-//   };
-
-//   return (
-//     <div className="bg-gray-100 dark:bg-gray-900 min-h-screen pb-32 font-display">
-
-//       {/* HEADER */}
-//       <div className="sticky top-0 bg-white/90 dark:bg-[#0b1d30]/90 backdrop-blur border-b p-4 flex justify-between items-center">
-//         <button onClick={() => router.back()}>✕</button>
-//         <h2 className="font-bold">New Listing</h2>
-//         <button onClick={submitHandler} className="text-primary font-bold">
-//           Save
-//         </button>
-//       </div>
-
-//       <div className="px-4 pt-6 max-w-lg mx-auto space-y-8">
-
-//         {/* TITLE */}
-//         <Input
-//           label="Listing Title"
-//           value={form.title}
-//           onChange={(e) => update("title", e.target.value)}
-//         />
-
-//         {/* PRICE */}
-//         <Input
-//           label="Price"
-//           type="number"
-//           value={form.priceValue}
-//           onChange={(e) => update("priceValue", e.target.value)}
-//         />
-
-//         {/* PROPERTY TYPE */}
-//         <Section title="Property Type">
-//           <div className="flex gap-3 overflow-x-auto">
-//             {PROPERTY_TYPES.map((t) => (
-//               <Pill
-//                 key={t}
-//                 active={form.propertyType === t}
-//                 onClick={() => update("propertyType", t)}
-//               >
-//                 {t}
-//               </Pill>
-//             ))}
-//           </div>
-//         </Section>
-
-//         {/* SPECS */}
-//         <Section title="Specifications">
-//           <Counter label="Bedrooms" value={form.beds} onChange={(v) => update("beds", v)} />
-//           <Counter label="Bathrooms" value={form.baths} onChange={(v) => update("baths", v)} />
-//           <Input label="Area (Sq.Ft)" type="number" value={form.areaSqFt} onChange={(e)=>update("areaSqFt",e.target.value)} />
-//         </Section>
-
-//         {/* LOCATION */}
-//         <Section title="Location">
-//           <Input label="Address" value={form.address} onChange={(e)=>update("address",e.target.value)} />
-//           <Input label="City" value={form.city} onChange={(e)=>update("city",e.target.value)} />
-//           <Input label="State" value={form.state} onChange={(e)=>update("state",e.target.value)} />
-//           <div className="grid grid-cols-2 gap-4">
-//             <Input label="Latitude" value={form.lat} onChange={(e)=>update("lat",e.target.value)} />
-//             <Input label="Longitude" value={form.lng} onChange={(e)=>update("lng",e.target.value)} />
-//           </div>
-//         </Section>
-
-//         {/* AMENITIES */}
-//         <Section title="Amenities">
-//           <div className="flex flex-wrap gap-2">
-//             {AMENITIES.map((a) => (
-//               <Pill key={a} active={form.amenities.includes(a)} onClick={()=>toggleAmenity(a)}>
-//                 {a}
-//               </Pill>
-//             ))}
-//           </div>
-//         </Section>
-
-//         {/* DESCRIPTION */}
-//         <Section title="Description">
-//           <textarea
-//             className="w-full bg-white dark:bg-[#14283e] rounded-xl p-4"
-//             rows={4}
-//             value={form.description}
-//             onChange={(e)=>update("description",e.target.value)}
-//           />
-//         </Section>
-//       </div>
-
-//       {/* FLOATING BUTTON */}
-//       <div className="fixed bottom-6 left-0 right-0 px-4 max-w-lg mx-auto">
-//         <button
-//           onClick={submitHandler}
-//           className="w-full bg-blue-600 text-white font-bold py-4 rounded-full"
-//         >
-//           {isLoading ? "Publishing..." : "Publish Listing"}
-//         </button>
-//       </div>
-//     </div>
-//   );
-// }
-
-// /* COMPONENTS */
-// function Section({ title, children }) {
-//   return (
-//     <div>
-//       <h3 className="font-bold text-lg mb-3">{title}</h3>
-//       {children}
-//     </div>
-//   );
-// }
-
-// function Input({ label, ...props }) {
-//   return (
-//     <div className="flex flex-col gap-1">
-//       <label className="text-xs text-gray-500">{label}</label>
-//       <input {...props} className="rounded-xl p-3 bg-white dark:bg-[#14283e]" />
-//     </div>
-//   );
-// }
-
-// function Pill({ active, children, ...props }) {
-//   return (
-//     <button
-//       {...props}
-//       className={`px-5 py-2 rounded-full font-semibold text-sm ${
-//         active ? "bg-primary text-black" : "bg-white dark:bg-[#14283e]"
-//       }`}
-//     >
-//       {children}
-//     </button>
-//   );
-// }
-
-// function Counter({ label, value, onChange }) {
-//   return (
-//     <div className="flex justify-between items-center">
-//       <span>{label}</span>
-//       <div className="flex gap-3 items-center">
-//         <button onClick={()=>onChange(value-1)}>-</button>
-//         <span>{value}</span>
-//         <button onClick={()=>onChange(value+1)}>+</button>
-//       </div>
-//     </div>
-//   );
-// }

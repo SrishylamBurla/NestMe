@@ -1,6 +1,6 @@
 "use client";
 
-import { useGetMeQuery, useLogoutMutation } from "@/store/services/authApi";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
 import { Heart, HeartIcon } from "lucide-react";
@@ -27,7 +27,7 @@ export default function Header() {
   const pathname = usePathname();
 
   const { user, isLoading } = useAuth();
-  const [logout] = useLogoutMutation();
+  const { signOut, signingOut } = useSignOut();
 
   const { data: notifications, refetch } = useGetNotificationsQuery(undefined, {
     skip: !user,
@@ -105,10 +105,7 @@ export default function Header() {
   //   setShowNotifications(false);
   // }, [pathname]);
 
-  const handleLogout = async () => {
-    await logout();
-    handleNavigate("/login");
-  };
+  const handleLogout = () => signOut();
 
   /* ================= GROUP NOTIFICATIONS ================= */
 
@@ -219,7 +216,11 @@ export default function Header() {
         {/* LEFT PROFILE */}
 
         {/* RIGHT SIDE */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+          <button type="button" onClick={()=>handleNavigate("/rental-finder")} aria-label="AI Rental Income Finder" title="AI Rental Income Finder" className="inline-flex min-h-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-[#e9b76a66] bg-white/10 px-2 text-[#f5d18e] text-xs font-bold hover:bg-white/20 sm:px-3 sm:gap-2">
+            <span aria-hidden="true" className="material-symbols-outlined !text-xl">auto_awesome</span>
+            <span className="hidden sm:inline">AI Rental Finder</span><span className="sm:hidden">AI</span>
+          </button>
           {user && (
             <>
               <FavoriteButton />
@@ -361,9 +362,10 @@ export default function Header() {
         <div className="p-4 shadow-sm">
           <button
             onClick={handleLogout}
+            disabled={signingOut}
             className="w-full bg-red-50 text-red-600 font-semibold py-2 rounded-lg hover:bg-red-100 transition"
           >
-            Logout
+            {signingOut ? "Signing out…" : "Log out"}
           </button>
         </div>
       </aside>

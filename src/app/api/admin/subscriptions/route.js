@@ -1,9 +1,4 @@
 import Subscription from "@/models/Subscription";
-import connectDB from "@/lib/db"
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  await connectDB();
-  const subscriptions = await Subscription.find().populate("user");
-  return NextResponse.json({ subscriptions });
-}
+import "@/models/User";
+import { protectedRoute,json } from "@/lib/apiProtection";
+export const GET=protectedRoute(async()=>json({subscriptions:await Subscription.find().populate("user","name email role accountStatus").sort({createdAt:-1}).lean().maxTimeMS(8000)}),["admin"]);

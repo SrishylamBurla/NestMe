@@ -26,7 +26,7 @@ export default function SubscribePage() {
     data,
     refetch: refetchSubscription
 
-  } = useGetAgentSubscriptionQuery();
+  } = useGetAgentSubscriptionQuery(undefined, { skip: !user });
   const [createOrder] = useCreateOrderMutation();
   const [verifyPayment] = useVerifyPaymentMutation();
 
@@ -99,7 +99,7 @@ export default function SubscribePage() {
             </p>
 
             <p className="text-sm opacity-90">
-              ₹{sub?.price}/month
+              30-day access
             </p>
           </div>
 
@@ -165,7 +165,7 @@ export default function SubscribePage() {
           >
             {isExpired
               ? "Renew Subscription"
-              : "Upgrade Plan"}
+              : "Renew Subscription"}
           </button>
 
           {!isExpired &&
@@ -196,7 +196,7 @@ export default function SubscribePage() {
           </h1>
 
           <p className="text-slate-400 max-w-2xl mx-auto">
-            Join thousands of agents closing deals faster.
+            Manage your listings, enquiries and property portfolio in one dedicated workspace.
           </p>
         </div>
 
@@ -206,11 +206,12 @@ export default function SubscribePage() {
             <div className="space-y-6">
               <h2 className="text-5xl font-bold">
                 ₹999
-                <span className="text-lg text-slate-400">/month</span>
+                <span className="text-lg text-slate-400">/30 days</span>
               </h2>
+              <p className="text-sm text-slate-400">30-day access. Renew manually to continue unlimited listings.</p>
 
               <button
-                onClick={() => router.push("/checkout?plan=basic")}
+                onClick={() => router.push(user ? "/checkout?plan=basic" : "/login?next=%2Fsubscribe")}
                 disabled={loading}
                 className="w-full px-8 py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold"
               >
@@ -228,9 +229,9 @@ export default function SubscribePage() {
 
             <div className="space-y-3 text-sm">
               <Feature text="Unlimited property listings" />
-              <Feature text="Verified buyer & tenant leads" />
-              <Feature text="Priority listing visibility" />
-              <Feature text="Direct buyer contact access" />
+              <Feature text="Manage buyer and tenant enquiries" />
+              <Feature text="Dedicated agent dashboard and listing performance" />
+              <Feature text="Manage property visits and leads" />
             </div>
 
           </div>

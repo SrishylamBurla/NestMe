@@ -1,3 +1,4 @@
+import { protectedRoute } from "@/lib/apiProtection";
 // import User from "@/models/User";
 // import Property from "@/models/Property";
 // import Lead from "@/models/Lead";
@@ -34,7 +35,7 @@ import User from "@/models/User";
 import Property from "@/models/Property";
 import Lead from "@/models/Lead";
 
-export async function GET() {
+export const GET=protectedRoute(async()=>{
   try {
     await connectDB();
 
@@ -56,7 +57,7 @@ export async function GET() {
       {
         $group: {
           _id: null,
-          totalViews: { $sum: "$views" },
+          totalViews: { $sum: "$viewsCount" },
         },
       },
     ]);
@@ -141,4 +142,4 @@ export async function GET() {
       { status: 500 }
     );
   }
-}
+},["admin"]);

@@ -146,15 +146,16 @@ export default function EditProfilePage() {
           <Input
             label="Email Address"
             value={form.email}
-            onChange={(v) => setForm({ ...form, email: v })}
+            readOnly
           />
 
           <Input
             label="Phone Number"
             value={form.phone}
-            onChange={(v) => setForm({ ...form, phone: v })}
+            readOnly
           />
 
+          <p className="text-xs text-slate-300">To change your verified email or phone, contact NestMe support.</p>
           <button
             disabled={updating}
             className="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 font-semibold transition shadow-lg disabled:opacity-60"

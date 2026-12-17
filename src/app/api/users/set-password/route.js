@@ -1,102 +1,15 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import User from "@/models/User";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { cookies } from "next/headers";
-
-export async function PUT(req) {
-  try {
-    await connectDB();
-
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    const user = await User.findById(decoded.id);
-
-    if (!user) {
-      return NextResponse.json(
-        { message: "User not found" },
-        { status: 404 }
-      );
-    }
-
-    const { password, confirmPassword } = await req.json();
-
-    if (!password || !confirmPassword) {
-      return NextResponse.json(
-        {
-          message:
-            "Password and Confirm Password are required.",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (password !== confirmPassword) {
-      return NextResponse.json(
-        {
-          message: "Passwords do not match.",
-        },
-        { status: 400 }
-      );
-    }
-
-    if (password.length < 6) {
-      return NextResponse.json(
-        {
-          message:
-            "Password must be at least 6 characters.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // User already has a password
-    if (user.password) {
-      return NextResponse.json(
-        {
-          message:
-            "Password already exists. Please use Change Password.",
-        },
-        { status: 400 }
-      );
-    }
-
-    user.password = await bcrypt.hash(password, 10);
-
-    // Keep Google as the provider so Google login still works.
-    if (!user.loginProvider) {
-      user.loginProvider = "google";
-    }
-
-    await user.save();
-
-    return NextResponse.json({
-      success: true,
-      message: "Password created successfully.",
-    });
-
-  } catch (err) {
-    console.error("SET PASSWORD ERROR:", err);
-
-    return NextResponse.json(
-      {
-        message: "Server error",
-      },
-      { status: 500 }
-    );
-  }
-}
+import { protectedRoute,readJson,json,rateLimit } from "@/lib/apiProtection";
+import { validPassword } from "@/lib/securityRules";
+import { createSession,sessionCookie } from "@/lib/sessionIdentity";
+import User from "@/models/User";
+export const PUT=protectedRoute(async(req,ctx,user)=>{
+ const {password,confirmPassword}=await readJson(req);
+ if(!validPassword(password)||password!==confirmPassword)return json({message:"Passwords must match and contain at least 8 characters."},400);
+ const denied=await rateLimit("set-password",user._id,8,900);if(denied)return denied;
+ if(user.password)return json({message:"Password already exists. Use Change Password."},400);
+ const updated=await User.findOneAndUpdate({_id:user._id,password:null},{$set:{password:await bcrypt.hash(password,12)},$inc:{sessionVersion:1}},{new:true});
+ if(!updated)return json({message:"Password already exists"},409);
+ const token=createSession(updated);
+ return sessionCookie(json({success:true,message:"Password created successfully.",token}),token);
+});

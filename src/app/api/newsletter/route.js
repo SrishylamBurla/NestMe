@@ -1,40 +1,12 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
 import Newsletter from "@/models/Temp";
-
-export async function POST(req) {
-  try {
-    await connectDB();
-
-    const { email } = await req.json();
-
-    if (!email) {
-      return NextResponse.json(
-        { message: "Email is required" },
-        { status: 400 }
-      );
-    }
-
-    // prevent duplicates
-    const exists = await Newsletter.findOne({ email });
-
-    if (exists) {
-      return NextResponse.json(
-        { message: "Already subscribed" },
-        { status: 400 }
-      );
-    }
-
-    await Newsletter.create({ email });
-
-    return NextResponse.json({
-      message: "Subscribed successfully",
-    });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { message: "Something went wrong" },
-      { status: 500 }
-    );
-  }
+import { normalizeEmail } from "@/lib/securityRules";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+export async function POST(req){
+ try{
+  const body=await readJson(req),email=normalizeEmail(body.email);
+  if(!email)return json({message:"Valid email required"},400);
+  const denied=await rateLimit("newsletter",clientKey(req),15);if(denied)return denied;
+  await Newsletter.updateOne({email},{$setOnInsert:{email}},{upsert:true});
+  return json({message:"Subscribed successfully"});
+ }catch(e){return apiFailure(e);}
 }

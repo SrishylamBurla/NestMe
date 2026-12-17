@@ -1,33 +1,14 @@
-import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import connectDB from "@/lib/db";
 import User from "@/models/User";
-
-export async function POST(req, { params }) {
-  await connectDB();
-
-  const { token } = params;
-  const { password } = await req.json();
-
-  const user = await User.findOne({
-    resetToken: token,
-    resetTokenExpiry: { $gt: Date.now() },
-  });
-
-  if (!user) {
-    return NextResponse.json(
-      { message: "Invalid or expired token" },
-      { status: 400 }
-    );
-  }
-
-  user.password = await bcrypt.hash(password, 10);
-  user.resetToken = undefined;
-  user.resetTokenExpiry = undefined;
-
-  await user.save();
-
-  return NextResponse.json({
-    message: "Password reset successful",
-  });
+import { digest,validPassword } from "@/lib/securityRules";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+export async function POST(req,{params}){
+ try{
+  const {token}=await params;const {password}=await readJson(req);
+  if(!/^[a-f0-9]{64}$/.test(token)||!validPassword(password))return json({message:"Invalid reset link or password (8 characters minimum)."},400);
+  const denied=await rateLimit("reset-verify",clientKey(req),20,900);if(denied)return denied;
+  const user=await User.findOneAndUpdate({resetToken:digest(token),resetTokenExpiry:{$gt:new Date()},accountStatus:{$nin:["suspended","deleted"]}},{$set:{password:await bcrypt.hash(password,12),isVerified:true},$unset:{resetToken:1,resetTokenExpiry:1},$inc:{sessionVersion:1}},{new:true});
+  if(!user)return json({message:"Invalid or expired token"},400);
+  return json({message:"Password reset successful"});
+ }catch(e){return apiFailure(e);}
 }

@@ -1,60 +1,40 @@
-import AgentProfile from '@/models/AgentProfile'
-import Subscription from '@/models/Subscription';
+import mongoose from "mongoose";
+import AgentProfile from "@/models/AgentProfile";
+import Subscription from "@/models/Subscription";
+import User from "@/models/User";
+import Property from "@/models/Property";
+import PaymentOrder from "@/models/PaymentOrder";
+import { ACTIVE_ACCOUNT,BASIC_PLAN,activeSubscriptionQuery } from "@/lib/securityRules";
+import { ApiError } from "@/lib/apiProtection";
 
-export async function activateSubscription(user) {
-
-    user.role = 'agent';
-    let agent = await AgentProfile.findOne({
-        user: user._id
-    });
-
-    if (!agent) {
-        agent = await AgentProfile.create({
-            user: user._id
-        });
-    }
-    user.agentProfileId = agent._id;
-    let subscription = await Subscription.findOne({
-        user: user._id
-    });
-    if (subscription) {
-        const now = new Date();
-        const baseDate =
-            subscription.endDate &&
-                new Date(subscription.endDate) > now ? new Date(subscription.endDate) : now;
-
-        const endDate = new Date(baseDate);
-        endDate.setMonth(
-            endDate.getMonth() + 1
-        );
-        subscription.plan = 'basic';
-        subscription.status = 'active';
-        subscription.price = 999;
-        subscription.startDate = now;
-        subscription.endDate = endDate;
-        await subscription.save();
-    }
-    else {
-        subscription = await Subscription.create({
-            user: user._id,
-            plan: 'basic',
-            price: 999,
-            status: 'active',
-            startDate: new Date(),
-            endDate: new Date(
-                Date.now() + 30 * 24 * 60 * 60 * 1000
-            )
-        });
-    }
-
-    user.subscriptionId = subscription._id;
-
-    await user.save();
-    return {
-        agent,
-        subscription
-    };
-
+// This function is internal to payment verification, which obtains trusted provider results.
+// A transaction serializes credit, renewal, cancellation, and listing creation on the owner document.
+export async function activateSubscription(userId,orderId,externalPaymentId){
+ const session=await mongoose.startSession();let result;
+ try{
+  await session.withTransaction(async()=>{
+   const user=await User.findOneAndUpdate({_id:userId,role:{$ne:"admin"},accountStatus:{$nin:["suspended","deleted"]}},{$inc:{securityRevision:1}},{new:true,session});
+   if(!ACTIVE_ACCOUNT(user))throw new ApiError("Account unavailable",403);
+   const order=await PaymentOrder.findOne({_id:orderId,user:userId}).session(session);
+   if(!order)throw new ApiError("Payment order not found",404);
+   const paymentKey=order.provider+":"+externalPaymentId;
+   if(order.status==="credited"){
+    if(order.paymentKey!==paymentKey)throw new ApiError("Payment already processed",409);
+    result={agent:{_id:order.agentProfileId},subscriptionId:order.subscriptionId,alreadyCredited:true};return;
+   }
+   if(await PaymentOrder.exists({paymentKey}).session(session))throw new ApiError("Payment already processed",409);
+   const agent=await AgentProfile.findOneAndUpdate({user:userId},{$setOnInsert:{user:userId}},{upsert:true,new:true,session,setDefaultsOnInsert:true});
+   const now=new Date();
+   const current=await Subscription.findOne(activeSubscriptionQuery(userId,now)).sort({endDate:-1}).session(session);
+   const end=new Date(Math.max(+now,+(current?.endDate||now))+30*86400000);
+   await Subscription.updateMany({user:userId,status:"active"},{$set:{status:"expired"}},{session});
+   const [subscription]=await Subscription.create([{user:userId,plan:BASIC_PLAN.plan,price:BASIC_PLAN.price,startDate:now,endDate:end,status:"active",paymentId:externalPaymentId}],{session});
+   await User.updateOne({_id:userId},{$set:{role:"agent",agentProfileId:agent._id,subscriptionId:subscription._id}},{session});
+   await Property.updateMany({owner:userId,agent:null},{$set:{agent:agent._id}},{session});
+   order.status="credited";order.paymentKey=paymentKey;order.creditedAt=now;order.subscriptionId=subscription._id;order.agentProfileId=agent._id;
+   await order.save({session});
+   result={agent,subscriptionId:subscription._id,alreadyCredited:false};
+  });
+  return result;
+ }finally{await session.endSession();}
 }
-
-

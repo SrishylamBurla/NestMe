@@ -1,15 +1,3 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
 import Lead from "@/models/Lead";
-import { getAuthUser } from "@/lib/getAuthUser";
-
-export async function GET(req, { params }) {
-  await connectDB();
-  const user = await getAuthUser();
-
-  const leads = await Lead.find({ fromUser: user._id })
-    .populate("property", "title city images")
-    .populate("agent");
-
-  return NextResponse.json({ leads });
-}
+import { protectedRoute,json } from "@/lib/apiProtection";
+export const GET=protectedRoute(async(req,ctx,user)=>json({leads:await Lead.find({user:user._id}).populate("property","title city images").populate("agent","designation user").sort({createdAt:-1}).lean().maxTimeMS(8000)}));

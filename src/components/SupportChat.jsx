@@ -81,7 +81,7 @@ useEffect(() => {
   useEffect(() => {
     if (!user?._id) return;
 
-    socketRef.current = io(process.env.NEXT_PUBLIC_SOCKET_URL || "http://localhost:3000");
+    socketRef.current = io(process.env.NEXT_PUBLIC_SOCKET_URL || undefined,{withCredentials:true,reconnectionAttempts:5});
     const socket = socketRef.current;
 
     socket.emit("join", user._id);

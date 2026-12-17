@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/getAuthUser";
@@ -8,7 +9,7 @@ export async function PUT(req) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
 
     if (!user) {
       return NextResponse.json(
@@ -17,11 +18,13 @@ export async function PUT(req) {
       );
     }
 
+    const denied=await rateLimit("avatar",user._id,8);if(denied)return denied;
+    if(Number(req.headers.get("content-length")||0)>6*1024*1024)return NextResponse.json({message:"File too large"},{status:413});
     const formData = await req.formData();
 
     const file = formData.get("avatar");
 
-    if (!file) {
+    if (!file||typeof file==="string"||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024||file.size<1) {
       return NextResponse.json(
         { message: "Avatar is required" },
         { status: 400 }

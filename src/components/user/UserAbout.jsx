@@ -30,7 +30,7 @@ export default function UserAbout({ user }) {
           <span className="material-symbols-outlined text-teal-500">
             verified
           </span>
-          <span>Verified User</span>
+          <span>{user.isVerified ? "Verified email" : "NestMe member"}</span>
         </div>
 
       </div>

@@ -2,6 +2,20 @@ import { api } from "../api";
 
 export const propertiesApi = api.injectEndpoints({
   endpoints: (builder) => ({
+    // Same public available-listing data as the unified explorer.
+    getExploreProperties: builder.query({
+      query: ({ page = 1, sort = "latest" } = {}) => `/properties/explore?${new URLSearchParams({page:String(page),sort})}`,
+      providesTags: (result) => [
+        ...(result?.properties || []).map(p => ({ type: "Property", id: p._id })),
+        { type: "Property", id: "LIST" },
+      ],
+    }),
+    // The caller passes the account ID as a cache key, never as an API parameter.
+    getListingAccess: builder.query({
+      query: () => "/properties/listing-access",
+      providesTags: ["Property", "User", "Subscription"],
+      keepUnusedDataFor: 0,
+    }),
     getProperties: builder.query({
       query: ({ page = 1, limit = 8, ...filters }) => {
         const params = new URLSearchParams();
@@ -135,6 +149,8 @@ export const propertiesApi = api.injectEndpoints({
 
 export const {
   useGetPropertiesQuery,
+  useGetListingAccessQuery,
+  useGetExplorePropertiesQuery,
   useAddPropertyMutation,
   useGetPropertyByIdQuery,
   useGetSimilarPropertiesQuery,

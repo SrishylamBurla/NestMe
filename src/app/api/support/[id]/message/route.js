@@ -11,9 +11,10 @@ export async function POST(req, context) {
   try {
     await connectDB();
 
-    const user = await getAuthUser();
+    const user = await getAuthUser(req);
+    if(!user)return NextResponse.json({message:"Unauthorized"},{status:401});
 
-    const { id } = context.params;
+    const { id } = await context.params;
 
     const body = await req.json();
 

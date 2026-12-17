@@ -37,7 +37,7 @@ export default function Categories() {
           {transactionCategories.map((c) => (
             <Link
               key={c.label}
-              href={`/properties?listingType=${c.listingType}`}
+              href={`/explore?listingType=${c.listingType}`}
               className="flex flex-col items-center gap-2 group"
             >
               <div className="w-16 h-16 rounded-full flex items-center justify-center bg-[#067476] group-hover:bg-[#075357] transition shadow-md">
@@ -61,7 +61,7 @@ export default function Categories() {
           {propertyCategories.map((c) => (
             <Link
               key={c.label}
-              href={`/properties?propertyType=${c.propertyType}`}
+              href={`/explore?propertyType=${c.propertyType}`}
               className="flex flex-col items-center gap-2 group"
             >
               <div className="w-14 h-14 rounded-full flex items-center justify-center bg-teal-500 group-hover:bg-teal-600 transition shadow-md">

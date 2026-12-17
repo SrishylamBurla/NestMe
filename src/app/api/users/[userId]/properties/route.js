@@ -13,7 +13,7 @@ export async function GET(req, context) {
 
   const properties = await Property.find({
     owner: userId,
-    approvalStatus: "approved", // 🔥 only public listings
+    approvalStatus: "approved", listingStatus:"available", // 🔥 only public listings
   })
     .sort({ createdAt: -1 })
     .lean();

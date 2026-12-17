@@ -12,7 +12,7 @@ export async function GET(req, context) {
   }
 
   const user = await User.findById(userId)
-    .select("name email") // safe fields only
+    .select("name avatar createdAt isVerified") // safe fields only
     .lean();
 
   if (!user) {

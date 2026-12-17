@@ -1,66 +1,11 @@
-import Stripe from "stripe";
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
-import User from "@/models/User";
-import { activateSubscription } from "@/lib/activateSubscription";
-
-const stripe = new Stripe(
-    process.env.STRIPE_SECRET_KEY
-);
-
-export async function POST(req) {
-    await connectDB();
-    try {
-        const { sessionId } = await req.json();
-        const session =
-            await stripe.checkout.sessions.retrieve(
-                sessionId
-            );
-
-        if (session.payment_status !== 'paid') {
-            return NextResponse.json(
-                { success: false },
-                {
-                    status: 400
-                }
-            );
-        }
-        const userId =
-            session.metadata.userId;
-        const user =
-            await User.findById(
-                userId
-            );
-        if (!user) {
-            return NextResponse.json(
-                {
-                    success: false
-                },
-
-                {
-                    status: 404
-                }
-            );
-        }
-
-        const { agent } = await activateSubscription(
-            user
-        );
-        return NextResponse.json({
-            success: true,
-            agentProfileId: agent._id
-        });
-    }
-    catch (err) {
-        console.log(err);
-        return NextResponse.json(
-            {
-                success: false,
-                message: err.message
-            },
-            {
-                status: 500
-            }
-        );
-    }
-}
+import { protectedRoute,readJson,json,rateLimit } from "@/lib/apiProtection";
+import { stripeClient } from "@/lib/paymentProviders";
+import { creditStripeSession } from "@/lib/stripeCredit";
+export const POST=protectedRoute(async(req,ctx,user)=>{
+ const {sessionId}=await readJson(req);
+ if(typeof sessionId!=="string"||!/^cs_[a-zA-Z0-9_]+$/.test(sessionId))return json({success:false,message:"Invalid checkout session"},400);
+ const denied=await rateLimit("stripe-verify",user._id,30,900);if(denied)return denied;
+ const session=await stripeClient().checkout.sessions.retrieve(sessionId);
+ const {agent,alreadyCredited}=await creditStripeSession(session,user._id);
+ return json({success:true,agentProfileId:agent._id,alreadyCredited});
+},["user","agent"]);

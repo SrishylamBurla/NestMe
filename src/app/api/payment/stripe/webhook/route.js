@@ -1,20 +1,20 @@
-
-import stripe from '@/lib/stripe';
-
-export async function POST(req) {
-    const sig = req.headers.get('stripe-signature');
-
-    const body = await req.text();
-
-    const event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET);
-
-    if (event.type === 'checkout.session.completed') {
-        const session = event.data.object;
-    }
-
-    return Response.json({
-        received: true
-    });
+import { stripeClient } from "@/lib/paymentProviders";
+import { creditStripeSession } from "@/lib/stripeCredit";
+import { json,apiFailure } from "@/lib/apiProtection";
+import connectDB from "@/lib/db";
+export async function POST(req){
+ if(!process.env.STRIPE_WEBHOOK_SECRET)return json({message:"Webhook not configured"},503);
+ let event;const stripe=stripeClient();
+ try{event=stripe.webhooks.constructEvent(await req.text(),req.headers.get("stripe-signature"),process.env.STRIPE_WEBHOOK_SECRET);}
+ catch{return json({message:"Invalid webhook signature"},400);}
+ try{
+  if(["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)){
+   const session=event.data.object;
+   if(session.payment_status==="paid"){
+    await connectDB();
+    await creditStripeSession(session,session.metadata?.userId);
+   }
+  }
+  return json({received:true});
+ }catch(e){return apiFailure(e);}
 }
-
-

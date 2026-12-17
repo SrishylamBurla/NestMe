@@ -1,15 +1,8 @@
-"use client";
-
-import { Suspense } from "react";
-import PropertiesContent from "./PropertiesContent";
+import { redirect } from "next/navigation";
+import { aliasExploreHref } from "@/lib/unifiedExplore";
 
 export const dynamic = "force-dynamic";
 
-export default function Page() {
-  return (
-    <Suspense fallback={<div className="p-10">Loading properties...</div>}>
-      <PropertiesContent />
-    </Suspense>
-  );
+export default async function PropertySearchAlias({ searchParams }) {
+  redirect(aliasExploreHref(await searchParams));
 }
-

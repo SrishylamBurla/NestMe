@@ -11,7 +11,7 @@ export async function PUT(req, { params }) {
   try {
     await connectDB();
 
-    const admin = await getAuthUser();
+    const admin = await getAuthUser(req);
 
     if (!admin || admin.role !== "admin") {
       return NextResponse.json({ message: "Admin only" }, { status: 403 });
@@ -23,7 +23,7 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ message: "Invalid status" }, { status: 400 });
     }
 
-    const property = await Property.findById(params.id);
+    const property = await Property.findById((await params).id);
 
     if (!property) {
       return NextResponse.json(
@@ -40,6 +40,8 @@ export async function PUT(req, { params }) {
 
 
     const owner = await User.findById(property.owner);
+    if(!owner)return NextResponse.json({success:true,message:"Property status updated"});
+    try {
 
     
 
@@ -117,6 +119,7 @@ Reason: ${rejectionReason}`;
       });
     }
 
+    } catch(error) { console.error("Approval notification failed",error.name); }
     return NextResponse.json({
       success: true,
       property,

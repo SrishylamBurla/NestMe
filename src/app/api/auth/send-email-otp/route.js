@@ -1,33 +1,21 @@
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import { randomInt,createHmac } from "node:crypto";
 import User from "@/models/User";
 import { sendEmail } from "@/lib/sendEmail";
-
-export async function POST(req) {
-  await connectDB();
-
-  const { email } = await req.json();
-
-  if (!email)
-    return NextResponse.json(
-      { message: "Email required" },
-      { status: 400 }
-    );
-
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
-
-  const user = await User.findOneAndUpdate(
-    { email, phone },
-    {
-      emailVerificationOTP: otp,
-      emailVerificationExpiry: Date.now() + 10 * 60 * 1000, 
-    //   phoneOTP: otp,
-    //   phoneOTPExpiry: Date.now() + 10 * 60 * 1000,
-    },
-    { returnDocument: "after", upsert: true }
-  );
-
-  await sendEmail(email, "NestMe OTP", `Your OTP is ${otp}`);
-
-  return NextResponse.json({ message: "OTP sent" });
+import { normalizeEmail,ACTIVE_ACCOUNT } from "@/lib/securityRules";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+export async function POST(req){
+ try{
+  const body=await readJson(req);const email=normalizeEmail(body.email);
+  if(!email)return json({message:"Valid email required"},400);
+  const denied=await rateLimit("email-otp-ip",clientKey(req),30)||await rateLimit("email-otp",email,4);if(denied)return denied;
+  const user=await User.findOne({email});
+  if(ACTIVE_ACCOUNT(user)){
+    if(!process.env.JWT_SECRET)throw new Error("JWT secret missing");
+    const otp=String(randomInt(100000,1000000));
+    user.emailVerificationOTP=createHmac("sha256",process.env.JWT_SECRET).update(email+":"+otp).digest("hex");
+    user.emailVerificationExpiry=new Date(Date.now()+10*60*1000);await user.save();
+    await sendEmail({to:email,subject:"NestMe verification code",html:`<p>Your verification code is <strong>${otp}</strong>. It expires in 10 minutes.</p>`});
+  }
+  return json({message:"If this account exists, a verification code has been sent."});
+ }catch(e){return apiFailure(e);}
 }

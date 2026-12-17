@@ -1,6 +1,7 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
+import Link from "next/link";
 import { skipToken } from "@reduxjs/toolkit/query";
 import ProfileStats from "@/components/profile/ProfileStats";
 import {
@@ -19,24 +20,25 @@ import BottomNav from "@/components/agent/BottomNav";
 import Appointments from "@/components/agent/Appointments";
 
 export default function AgentDashboardPage() {
-  const router = useRouter();
   const params = useParams();
 
   // ✅ FIXED
-  const { data, isLoading: userLoading } = useGetMeQuery();
+  const { data, isLoading: userLoading, isFetching: checkingAccount, isError: userError } = useGetMeQuery(undefined, { refetchOnMountOrArgChange: true });
   const user = data?.user;
 
   const agentId =
     params?.agentId || user?.agentProfileId;
 
-  // 🚦 Prevent invalid agentId requests
+  // A subscribed agent may open only their own dedicated workspace.
+  const canAccess = !userError && user?.role === "agent" &&
+    !!user.agentProfileId && String(user.agentProfileId) === String(agentId);
   const { data: propertiesData } =
-    useGetAgentPropertiesQuery(agentId ?? skipToken);
+    useGetAgentPropertiesQuery(canAccess ? agentId : skipToken);
 
   const { data: leadsData } =
-    useGetAgentLeadsQuery(agentId ?? skipToken);
+    useGetAgentLeadsQuery(canAccess ? agentId : skipToken);
 
-  if (userLoading) {
+  if (userLoading || (checkingAccount && !user)) {
     return (
       <div className="p-6">
         <p>Loading dashboard...</p>
@@ -44,20 +46,17 @@ export default function AgentDashboardPage() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="p-6">
-        <p>Not logged in</p>
+  if (!canAccess) {
+    const href = user?.role === "agent" ? "/me" : user?.role === "admin" ? "/admin/dashboard" : user ? "/subscribe" : "/login";
+    const label = user?.role === "agent" ? "Open your account" : user?.role === "admin" ? "Admin dashboard" : user ? "View subscription plans" : "Sign in";
+    return <main className="min-h-screen flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-2xl border bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold">Agent dashboard</h1>
+        <p className="mt-2 text-sm text-slate-600">This workspace is available to the subscribed agent who owns it.</p>
+        <Link href={href} className="mt-5 block rounded-xl bg-teal-700 px-4 py-3 text-center font-semibold text-white">{label}</Link>
+        <Link href="/" className="mt-3 block text-center text-sm font-semibold text-teal-700">Back to NestMe</Link>
       </div>
-    );
-  }
-
-  if (!agentId) {
-    return (
-      <div className="p-6">
-        <p>Invalid Agent</p>
-      </div>
-    );
+    </main>;
   }
 
   const properties = propertiesData?.properties || [];
@@ -94,7 +93,12 @@ export default function AgentDashboardPage() {
 
       {/* ACTIONS */}
       <QuickActions agentId={agentId} />
-      <div className="px-4 py-3"><button onClick={()=>router.push("/site-visits")} className="w-full rounded-xl border border-teal-200 bg-white px-4 py-3 text-left font-semibold text-teal-800">Manage property visits →</button></div>
+      <div className="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-2">
+        <Link href="/site-visits" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Manage property visits</Link>
+        <Link href="/my-leads" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">All my property enquiries</Link>
+        <Link href="/my-enquiries" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Enquiries I sent</Link>
+        <Link href="/subscribe" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Manage subscription</Link>
+      </div>
 
       {/* PREVIEWS */}
       <LeadsPreview agentId={agentId} />

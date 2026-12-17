@@ -19,6 +19,7 @@ import {
 } from "firebase/auth";
 
 import { useAuth } from "@/hooks/useAuth";
+import { authIntentHref, listingDestination } from "@/lib/listingNavigation";
 
 export default function LoginPage() {
 
@@ -41,13 +42,20 @@ export default function LoginPage() {
 
   const isMobileApp =
     typeof window !== "undefined" && window.ReactNativeWebView;
-  const { user } = useAuth();
+  const { user, isLoading: checkingSession } = useAuth();
+
+  // Both the login request and the auth refresh can complete. Navigate only once
+  // and replace the login entry rather than adding duplicate history entries.
+  const didNavigate = useRef(false);
+  const finishLogin = useCallback(() => {
+    if (didNavigate.current) return;
+    didNavigate.current = true;
+    router.replace(listingDestination(window.location.search));
+  }, [router]);
 
   useEffect(() => {
-    if (user) {
-      router.replace("/");
-    }
-  }, [user, router]);
+    if (user && !checkingSession) finishLogin();
+  }, [user, checkingSession, finishLogin]);
 
   useEffect(() => {
     initAuth();
@@ -86,7 +94,7 @@ export default function LoginPage() {
       }).unwrap();
 
       dispatch(authApi.util.resetApiState()); // 🔥 refresh user
-      router.push("/");
+      finishLogin();
     } catch (err) {
       console.error(err);
     }
@@ -142,13 +150,13 @@ export default function LoginPage() {
       localStorage.removeItem("google_email");
 
       dispatch(authApi.util.resetApiState()); // 🔥 IMPORTANT
-      router.push("/");
+      finishLogin();
     } catch (err) {
       console.error(err);
     } finally {
       verifyingOtp.current = false;
     }
-  }, [confirm, otp, dispatch, router]);
+  }, [confirm, otp, dispatch, finishLogin]);
 
   // ================= GOOGLE LOGIN =================
 
@@ -174,7 +182,7 @@ export default function LoginPage() {
       const res=await fetch("/api/auth/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await user.getIdToken()})});
       if(!res.ok)throw new Error((await res.json()).message);
       dispatch(authApi.util.resetApiState());
-      router.push("/");
+      finishLogin();
 
     } catch (err) {
       if (err.code === "auth/popup-closed-by-user") return;
@@ -377,7 +385,7 @@ export default function LoginPage() {
               Don’t have an account?{" "}
               <span
                 className="text-teal-400 cursor-pointer"
-                onClick={() => router.push("/register")}
+                onClick={() => router.replace(authIntentHref("/register", window.location.search))}
               >
                 Register
               </span>

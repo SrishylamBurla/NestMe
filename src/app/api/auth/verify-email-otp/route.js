@@ -1,47 +1,17 @@
-import jwt from "jsonwebtoken";
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import { createHmac } from "node:crypto";
 import User from "@/models/User";
-
-export async function POST(req) {
-  await connectDB();
-
-  const { email, otp } = await req.json();
-
-  const user = await User.findOne({ email });
-
-  if (
-    !user ||
-    user.emailOTP !== otp ||
-    user.emailOTPExpiry < Date.now()
-  ) {
-    return NextResponse.json(
-      { message: "Invalid or expired OTP" },
-      { status: 400 }
-    );
-  }
-
-  user.emailOTP = undefined;
-  user.emailOTPExpiry = undefined;
-  await user.save();
-
-  const token = jwt.sign(
-    { id: user._id, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-
-  const res = NextResponse.json({
-    id: user._id,
-    name: user.name,
-    role: user.role,
-  });
-
-  res.cookies.set("token", token, {
-    httpOnly: true,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-  });
-
-  return res;
+import { authResponse } from "@/lib/authResponses";
+import { normalizeEmail } from "@/lib/securityRules";
+import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtection";
+export async function POST(req){
+ try{
+  const body=await readJson(req),email=normalizeEmail(body.email),otp=body.otp;
+  if(!email||typeof otp!=="string"||!/^\d{6}$/.test(otp))return json({message:"Invalid or expired OTP"},400);
+  const denied=await rateLimit("verify-otp-ip",clientKey(req),80,900)||await rateLimit("verify-otp",email,5,900);if(denied)return denied;
+  if(!process.env.JWT_SECRET)throw new Error("JWT secret missing");
+  const hash=createHmac("sha256",process.env.JWT_SECRET).update(email+":"+otp).digest("hex");
+  const user=await User.findOneAndUpdate({email,accountStatus:{$nin:["suspended","deleted"]},emailVerificationOTP:hash,emailVerificationExpiry:{$gt:new Date()}},{$set:{isVerified:true},$unset:{emailVerificationOTP:1,emailVerificationExpiry:1}},{new:true});
+  if(!user)return json({message:"Invalid or expired OTP"},400);
+  return authResponse(user);
+ }catch(e){return apiFailure(e);}
 }

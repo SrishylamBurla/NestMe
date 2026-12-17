@@ -8,7 +8,7 @@ import styled from "styled-components";
 import { useSubscribeMutation } from "@/store/services/SubscribeApi";
 import { useState } from "react";
 
-export default function Footer() {
+export default function Footer({ compactHome = false }) {
 
   const [email, setEmail] = useState("");
   const [subscribe, { isLoading, isSuccess, isError, error }] =
@@ -49,8 +49,7 @@ export default function Footer() {
             </div>
 
             <p className="text-sm text-slate-600 leading-relaxed tracking-lighter">
-              Discover verified properties across India. Buy, Rent or Lease with
-              confidence.
+              {compactHome ? "Discover properties across India, connect with owners and agents, or list your own property." : "Discover verified properties across India. Buy, Rent or Lease with confidence."}
             </p>
           </div>
 
@@ -60,18 +59,19 @@ export default function Footer() {
               <h3 className="font-semibold text-slate-800">Quick Links</h3>
 
               <ul className="space-y-2 text-sm text-slate-600">
-                <li>
-                  <Link href="/properties?listingType=sale">Buy Property</Link>
-                </li>
-                <li>
-                  <Link href="/properties?listingType=rent">Rent Property</Link>
-                </li>
-                <li>
-                  <Link href="/add-property">Post Property</Link>
-                </li>
-                <li>
-                  <Link href="/search">Search Homes</Link>
-                </li>
+                {compactHome ? (
+                  <>
+                    <li><Link href="/explore">Explore properties</Link></li>
+                    <li><Link href="/#listing-options">Listing options</Link></li>
+                  </>
+                ) : (
+                  <>
+                    <li><Link href="/explore?listingType=sale">Buy Property</Link></li>
+                    <li><Link href="/explore?listingType=rent">Rent Property</Link></li>
+                  </>
+                )}
+                {!compactHome && <li><Link href="/add-property">Post Property</Link></li>}
+                {!compactHome && <li><Link href="/explore">Search Homes</Link></li>}
               </ul>
             </div>
 

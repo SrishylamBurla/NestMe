@@ -4,13 +4,13 @@ import SavedProperty from "@/models/SavedProperty";
 import SavedSearch from "@/models/SavedSearch";
 import AlertProfile from "@/models/AlertProfile";
 import Notification from "@/models/Notification";
-import { buildPropertyMapQuery } from "@/lib/propertyMapQuery";
+import { buildPropertySearchQuery } from "@/lib/propertyMapQuery";
 import { MAX_TRACKED, detectChanges, snapshot } from "@/lib/savedSearchCriteria";
 
 const fields="_id title listingType propertyType priceLabel priceValue city state address location beds baths areaSqFt images.url updatedAt";
 const money=n=>`₹${Number(n).toLocaleString("en-IN")}`;
 export function matchSearch(criteria, limit=MAX_TRACKED+1) {
-  const {query,sort}=buildPropertyMapQuery(new URLSearchParams(criteria));
+  const {query,sort}=buildPropertySearchQuery(new URLSearchParams(criteria));
   return Property.find(query).select(fields).sort(sort).limit(limit).lean().maxTimeMS(3000);
 }
 export async function ensureAlertProfile(user) {

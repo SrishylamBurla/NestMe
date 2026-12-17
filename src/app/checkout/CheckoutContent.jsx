@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -28,8 +28,7 @@ export default function CheckoutContent() {
 
 
   const [gateway, setGateway] = useState('razorpay');
-  const [country, setCountry] = useState(null);
-  const [detecting, setDetecting] = useState(true);
+  const [paying,setPaying]=useState(false);
 
   // const country=Intl.DateTimeFormat() .resolvedOptions() .locale;
 
@@ -37,31 +36,11 @@ export default function CheckoutContent() {
     basic: 999,
   };
 
-  const price = priceMap[plan];
-useEffect(() => {
-  fetch("https://ipapi.co/json/")
-    .then((res) => res.json())
-    .then((data) => {
-      if (data.country_code === "IN") {
-        setCountry("IN");
-        setGateway("razorpay");
-      } else {
-        setCountry("INT");
-        setGateway("stripe");
-      }
-
-      // IMPORTANT
-      setDetecting(false);
-    })
-    .catch(() => {
-      // fallback
-      setCountry("IN");
-      setGateway("razorpay");
-      setDetecting(false);
-    });
-}, []);
+  const price = gateway==="stripe"?"US$12":"₹"+priceMap[plan];
 
   const handleRazorpayPayment = async () => {
+    if(paying)return;
+    setPaying(true);
     const loading = toast.loading("Preparing payment...");
 
     try {
@@ -92,12 +71,12 @@ useEffect(() => {
             }
           } catch {
             toast.dismiss(verifyToast);
-            toast.error("Verification failed");
-          }
+            toast.error("Payment verification pending. Check your subscription or contact support before paying again.");
+          } finally {setPaying(false);}
         },
 
         modal: {
-          ondismiss: () => toast.error("Payment cancelled"),
+          ondismiss: () => {setPaying(false);toast.error("Payment cancelled");},
         },
         prefill: {
           name: user?.name,
@@ -109,11 +88,14 @@ useEffect(() => {
       rzp.open();
     } catch {
       toast.dismiss(loading);
+      setPaying(false);
       toast.error("Payment failed");
     }
   };
 
   const handleStripePayment = async () => {
+    if(paying)return;
+    setPaying(true);
     try {
       const res = await createStripeSession(
         plan
@@ -121,6 +103,7 @@ useEffect(() => {
       window.location.href = res.url;
     }
     catch {
+      setPaying(false);
       toast.error(
         'Stripe payment failed'
       );
@@ -136,17 +119,7 @@ useEffect(() => {
     }
   }
 
-  if (detecting) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950">
-        <div className="text-white">
-          Detecting payment methods...
-        </div>
-      </div>
-    );
-
-  }
-  if (!plan) {
+  if (plan!=="basic") {
     return (
       <div className="min-h-screen flex items-center justify-center text-white bg-black">
         Invalid Plan
@@ -185,10 +158,10 @@ useEffect(() => {
                 NestMe Agent Plan
               </p>
 
-              <h2 className="text-4xl font-bold">₹{price}</h2>
+              <h2 className="text-4xl font-bold">{price}</h2>
 
               <p className="text-sm opacity-80">
-                Billed monthly • Cancel anytime
+                30-day access • Manual renewal
               </p>
             </div>
           </div>
@@ -207,7 +180,7 @@ useEffect(() => {
           {/* TOTAL */}
           <div className="flex justify-between items-center text-sm">
             <span className="text-slate-400">Total</span>
-            <span className="text-lg font-semibold">₹{price}</span>
+            <span className="text-lg font-semibold">{price}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -242,26 +215,11 @@ ${gateway === 'stripe' ?
             </button>
           </div>
 
-          <div className="text-center">
-            {
-              country === 'IN'
-                ?
-                (
-                  <p className="text-green-400">
-                    ✓ Recommended for your region
-                  </p>
-                )
-                :
-                (
-                  <p className="text-sky-400">
-                    ✓ Recommended for your region
-                  </p>
-                )}
-          </div>
+          <p className="text-center text-sm text-slate-300">Choose your payment method. The total above is the amount charged.</p>
 
           {/* CTA */}
           <button
-            onClick={handlePayment}
+            onClick={handlePayment} disabled={paying||!user}
             className="w-full py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold text-lg hover:scale-[1.02] transition shadow-xl"
           >
             {gateway === 'stripe' ? 'Pay with Stripe' : 'Pay with Razorpay'}

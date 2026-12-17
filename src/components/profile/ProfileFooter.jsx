@@ -1,18 +1,13 @@
 "use client";
 
-import { useLogoutMutation } from "@/store/services/authApi";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useRouter } from "next/navigation";
-import toast from "react-hot-toast";
 
 export default function ProfileFooter() {
-  const [logout] = useLogoutMutation();
+  const { signOut, signingOut } = useSignOut();
   const router = useRouter();
 
-  const handleLogout = async () => {
-    await logout();
-    toast.success("Logged out");
-    router.push("/login");
-  };
+  const handleLogout = () => signOut();
 
   const handleDeleteAccount = () => {
     router.push("https://www.nestme.in/delete-account");
@@ -23,9 +18,10 @@ export default function ProfileFooter() {
 
       <button
         onClick={handleLogout}
+        disabled={signingOut}
         className="w-full py-3 rounded-full bg-gradient-to-r from-red-500 to-pink-600 text-white font-semibold shadow-lg"
       >
-        Log Out
+        {signingOut ? "Signing out…" : "Log out"}
       </button>
 
       <button

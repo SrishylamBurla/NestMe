@@ -1,3 +1,4 @@
+import { rateLimit, clientKey } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import Property from "@/models/Property";
@@ -11,6 +12,7 @@ const headers = { "Cache-Control": "no-store" };
 export async function GET(req) {
   try {
     const { query, limit, sort, bounds } = buildPropertyMapQuery(new URL(req.url).searchParams);
+    const denied=await rateLimit("public-map",clientKey(req),180,60);if(denied)return denied;
     await connectDB();
     const [properties, total] = await Promise.all([
       Property.find(query)
