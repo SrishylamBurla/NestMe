@@ -257,13 +257,14 @@ export default function HomePage() {
         <Link href="/add-property" className={styles.navPost}><Icon name="add_circle" /> List property</Link>
       </div></nav>
       <Hero />
-      <ListingOptions user={user} />
+      
       <Listings listings={listings} isFetching={isFetching} isError={isError} refetch={refetch} />
       <Neighbourhoods />
       <section className={`${styles.container} ${styles.section}`}>
         <SectionHeading title="Property search tools" />
         <div className={styles.toolGrid}>{tools.map(item => <Link key={item.href} className={styles.toolCard} href={item.href}><span className={styles.toolIcon}><Icon name={item.icon} /></span><h3>{item.title}</h3><p>{item.copy}</p><span className={styles.toolAction}>{item.action}<Icon name="arrow_forward" /></span></Link>)}</div>
       </section>
+      <ListingOptions user={user} />
       <section className={`${styles.container} ${styles.section} ${styles.faqSection}`}>
         <div><h2>Frequently asked questions</h2><Link href="/about" className={styles.textLink}>About NestMe <Icon name="arrow_forward" /></Link></div>
         <div className={styles.faqList}>{faqs.map(([question, answer]) => <details key={question}><summary>{question}<Icon name="expand_more" /></summary><p>{answer}</p></details>)}</div>
