@@ -41,8 +41,10 @@ export default function AdminPropertiesPage() {
   const [propertyToDelete, setPropertyToDelete] =
     useState(null);
 
-  const properties =
-    data?.properties || [];
+  const properties = useMemo(
+    () => data?.properties || [],
+    [data?.properties],
+  );
 
   // ================= FILTER =================
   // const filteredProperties = useMemo(() => {

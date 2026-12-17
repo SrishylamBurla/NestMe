@@ -20,6 +20,7 @@ export const agentApi = api.injectEndpoints({
 
     getAgentStats: builder.query({
       query: (agentId) => `agents/${agentId}/stats`,
+      providesTags: ["Property", "Lead"],
     }),
 
     getAgentAppointments: builder.query({

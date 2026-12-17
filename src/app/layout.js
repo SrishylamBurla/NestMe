@@ -1,4 +1,5 @@
 import "./globals.css";
+import "./material-symbols.css";
 import { Providers } from "./Providers";
 import { Toaster } from "react-hot-toast";
 
@@ -27,11 +28,6 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1"
-          rel="stylesheet"
-        />
-
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="afterInteractive"

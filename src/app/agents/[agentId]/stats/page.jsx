@@ -3,8 +3,10 @@ import { useGetAgentStatsQuery } from "@/store/services/agentApi";
 import { useParams } from "next/navigation";
 
 export default function StatsPage() {
-  const { id } = useParams();
-  const { data } = useGetAgentStatsQuery(id);
+  const { agentId } = useParams();
+  const { currentData: data, isLoading, isError } = useGetAgentStatsQuery(agentId, { skip: !agentId });
+  if (isLoading) return <p className="p-6" role="status">Loading statistics…</p>;
+  if (isError || !data) return <p className="p-6 text-red-700" role="alert">Unable to load agent statistics.</p>;
 
   return (
     <div className="p-6 space-y-4">

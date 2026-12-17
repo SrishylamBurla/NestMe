@@ -26,7 +26,7 @@ export const leadApi = api.injectEndpoints({
     }),
     createAgentLead: builder.mutation({
   query: ({ agentId, ...body }) => ({
-    url: `/agents/${agentId}/leads`,
+    url: `/agents/${agentId}`,
     method: "POST",
     body,
   }),

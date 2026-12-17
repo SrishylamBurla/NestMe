@@ -28,8 +28,10 @@ export default function AdminSubscriptionsPage() {
   const [filter, setFilter] =
     useState("all");
 
-  const subscriptions =
-    data?.subscriptions || [];
+  const subscriptions = useMemo(
+    () => data?.subscriptions || [],
+    [data?.subscriptions],
+  );
 
   const getSubscriptionStatus = (subscription) => {
     if (!subscription.endDate) return "pending";

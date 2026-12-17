@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import { useGetAgentPropertiesQuery } from "@/store/services/agentApi";
 import { useGetAgentLeadsQuery } from "@/store/services/agentApi";
@@ -91,6 +92,7 @@ export default function QuickActions() {
 
   const handleAddLead = () => {
     if (!agentId) return;
+    setForm({ propertyId: "", name: "", email: "", phone: "", message: "" });
     setShowLeadModal(true);
   };
 
@@ -100,7 +102,7 @@ export default function QuickActions() {
   };
 
   const handleMapView = () => {
-    router.push("/map");
+    router.push("/explore");
   };
 
   if (!user) return null;
@@ -163,6 +165,7 @@ export default function QuickActions() {
             </div>
 
             <select
+              value={form.propertyId}
               className="w-full border p-3 rounded-xl"
               onChange={(e) =>
                 setForm({ ...form, propertyId: e.target.value })
@@ -178,6 +181,7 @@ export default function QuickActions() {
 
             <input
               placeholder="Client Name"
+              value={form.name}
               className="w-full border p-3 rounded-xl"
               onChange={(e) =>
                 setForm({ ...form, name: e.target.value })
@@ -186,6 +190,7 @@ export default function QuickActions() {
 
             <input
               placeholder="Email"
+              value={form.email}
               className="w-full border p-3 rounded-xl"
               onChange={(e) =>
                 setForm({ ...form, email: e.target.value })
@@ -194,6 +199,7 @@ export default function QuickActions() {
 
             <input
               placeholder="Phone"
+              value={form.phone}
               className="w-full border p-3 rounded-xl"
               onChange={(e) =>
                 setForm({ ...form, phone: e.target.value })
@@ -202,6 +208,7 @@ export default function QuickActions() {
 
             <textarea
               placeholder="Notes"
+              value={form.message}
               className="w-full border p-3 rounded-xl"
               onChange={(e) =>
                 setForm({ ...form, message: e.target.value })
@@ -212,8 +219,13 @@ export default function QuickActions() {
               disabled={isLoading}
               className="w-full bg-gradient-to-r from-blue-600 to-teal-700 text-white py-3 rounded-xl font-semibold shadow-md"
               onClick={async () => {
-                await createLead({ agentId, ...form }).unwrap();
-                setShowLeadModal(false);
+                try {
+                  await createLead({ agentId, ...form }).unwrap();
+                  toast.success("Lead created");
+                  setShowLeadModal(false);
+                } catch (error) {
+                  toast.error(error?.data?.message || "Unable to create lead");
+                }
               }}
             >
               {isLoading ? "Creating..." : "Create Lead"}
