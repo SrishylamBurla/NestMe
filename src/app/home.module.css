@@ -10,8 +10,8 @@
 .quickNav .navPost { margin-left: auto; color: var(--brand); }
 .quickNav .icon { font-size: 19px; }
 .hero { position: relative; background: radial-gradient(ellipse at 4% 8%, #e3eee2 0, transparent 58%), #f5f7ef; padding: 42px 0 49px; }
-.heroGrid { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr); align-items: center; gap: 36px; }
-.heroCopy { min-width: 0; padding-block: 16px; animation: homeRise .68s ease-out both; }
+.heroGrid { display: grid; grid-template-columns: minmax(0, 1.17fr) minmax(0, .83fr); align-items: center; gap: 36px; padding-top: 20px; padding-bottom: 20px; }
+.heroCopy { min-width: 0 ; padding-block: 16x; animation: homeRise .68s ease-out both; }
 .heroTag { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #cbded1; border-radius: 50px; padding: 7px 12px; font-size: 10px; font-weight: 800; letter-spacing: .12em; color: #245b4f; }
 .heroTag > span { width: 8px; height: 8px; border-radius: 50%; background: #0e8872; }
 .hero h1 { font-size: clamp(39px, 5.1vw, 77px); line-height: 1.04; letter-spacing: -.055em; font-weight: 750; margin: 22px 0 17px; }
