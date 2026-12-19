@@ -1,45 +1,14 @@
 "use client";
+import Link from "next/link";
+import Image from "next/image";
 
-import { useRouter } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
-// import { useGetMeQuery } from "@/store/services/authApi";
-// import { useGetNotificationsQuery } from "@/store/services/notificationApi";
-
-export default function DashboardHeader() {
-  const router = useRouter();
-
-  // ✅ FIXED
-  // const { data } = useGetMeQuery();
-  // const user = data?.user;
-
-  // const { data: notifications } = useGetNotificationsQuery();
-
-  // const unreadCount =
-  //   notifications?.filter((n) => !n.isRead)?.length || 0;
-
-  return (
-    <div className="sticky top-0 z-20 bg-white/90 backdrop-blur-md shadow-md">
-      <div className="flex items-center justify-between p-4">
-
-        {/* LEFT */}
-        <div className="flex items-center gap-3">
-
-          <button
-            onClick={() => router.push("/")}
-            className="h-10 px-4 flex items-center text-sm justify-center rounded-full cursor-pointer bg-gray-100 hover:bg-gray-200 transition"
-          >
-            <ChevronLeft className="w-5 h-5 mr-3" />
-            Go to Home
-          </button>
-
-          <h1 className="text-2xl text-end font-bold bg-gradient-to-r from-teal-600 via-teal-600 to-teal-700 bg-clip-text text-transparent">
-            Dashboard
-          </h1>
-        </div>
-
-        
-
-      </div>
+export default function DashboardHeader({user}) {
+  return <header className="mb-2 rounded-b-xl nm-brand-header px-4 py-5 text-white sm:rounded-xl sm:px-6">
+    <div className="flex items-center justify-between gap-3">
+      <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-white"><Image src="/splashlogo.png" alt="" width={36} height={36}/>NestMe</Link>
+      <Link href="/add-property" className="inline-flex min-h-10 items-center gap-1 rounded-lg bg-nestme-gold px-3 text-sm font-bold text-nestme-ink"><span aria-hidden="true" className="material-symbols-outlined text-xl">add</span>List property</Link>
     </div>
-  );
+    <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Agent dashboard</h1>
+    <p className="mt-1 break-words text-sm text-slate-200">{user?.name ? `Welcome, ${user.name}` : "Your property portfolio"}</p>
+  </header>;
 }

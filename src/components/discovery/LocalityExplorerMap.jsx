@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from "react-leaflet";
+import { useEffect, useMemo, useState } from "react";
+import { MapContainer, CircleMarker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import Link from "next/link";
 import "leaflet/dist/leaflet.css";
+import { mapProvider } from "@/lib/mapProvider";
+import AuthorizedTileLayer from "@/components/maps/AuthorizedTileLayer";
+import GoogleLocalityMap from "@/components/maps/GoogleLocalityMap";
+import MapUnavailable from "@/components/maps/MapUnavailable";
 
 function FitPoints({ points }) {
   const map = useMap();
@@ -21,7 +25,8 @@ function FitPoints({ points }) {
 
 const price = (n) => Number.isFinite(n) ? n.toLocaleString("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }) : "Confirm asking price";
 
-export default function LocalityExplorerMap({ properties }) {
+function LeafletLocalityMap({ properties }) {
+  const [tileError,setTileError]=useState("");
   const groups = useMemo(() => {
     const grouped = new Map();
     for (const p of properties) {
@@ -34,10 +39,11 @@ export default function LocalityExplorerMap({ properties }) {
   }, [properties]);
   const points = useMemo(() => groups.map((group) => group.point), [groups]);
   if (!points.length) return null;
+  if(tileError)return <MapUnavailable message={tileError} onRetry={()=>setTileError("")}/>;
 
   return (
     <MapContainer center={points[0]} zoom={13} className="h-full w-full" scrollWheelZoom={false} minZoom={3}>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <AuthorizedTileLayer onError={setTileError}/>
       <FitPoints points={points} />
       {groups.map(({ key, point, items }) => (
         <CircleMarker key={key} center={point} radius={items.length > 1 ? 12 : 9} pathOptions={{ color: "#fff", weight: 2, fillColor: "#067476", fillOpacity: 0.95 }}>
@@ -56,4 +62,9 @@ export default function LocalityExplorerMap({ properties }) {
       ))}
     </MapContainer>
   );
+}
+
+export default function LocalityExplorerMap(props) {
+  if(mapProvider.error)return <MapUnavailable message={mapProvider.error}/>;
+  return mapProvider.provider==="google"?<GoogleLocalityMap {...props}/>:<LeafletLocalityMap {...props}/>;
 }

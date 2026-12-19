@@ -13,6 +13,7 @@
     "prepare:indexes": "node scripts/prepare-indexes.mjs"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "0.1.4",
     "@react-google-maps/api": "^2.20.8",
     "@reduxjs/toolkit": "^2.11.2",
     "@stripe/stripe-js": "^9.8.0",
@@ -27,6 +28,7 @@
     "leaflet": "^1.9.4",
     "leaflet-defaulticon-compatibility": "^0.1.2",
     "lucide-react": "^1.8.0",
+    "maplibre-gl": "6.23.0",
     "mongodb": "^7.5.0",
     "mongoose": "^9.1.2",
     "multer": "^2.0.2",

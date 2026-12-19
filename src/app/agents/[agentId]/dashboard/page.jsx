@@ -77,7 +77,7 @@ export default function AgentDashboardPage() {
   ).length;
 
   return (
-    <div className="bg-[#f6f8fb] min-h-screen max-w-5xl mx-auto pb-28  mobile-safe-top font-sans">
+    <div className="bg-slate-50 min-h-screen max-w-7xl mx-auto pb-24 mobile-safe-top font-sans sm:px-4">
 
       {/* ✅ FIXED: pass correct user */}
       <DashboardHeader user={user} />
@@ -94,10 +94,10 @@ export default function AgentDashboardPage() {
       {/* ACTIONS */}
       <QuickActions agentId={agentId} />
       <div className="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-2">
-        <Link href="/site-visits" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Manage property visits</Link>
-        <Link href="/my-leads" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">All my property enquiries</Link>
-        <Link href="/my-enquiries" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Enquiries I sent</Link>
-        <Link href="/subscribe" className="rounded-xl border border-teal-200 bg-white px-4 py-3 font-semibold text-teal-800">Manage subscription</Link>
+        <Link href="/site-visits" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-teal-800 hover:border-teal-600">Manage property visits</Link>
+        <Link href="/my-leads" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-teal-800 hover:border-teal-600">All my property enquiries</Link>
+        <Link href="/my-enquiries" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-teal-800 hover:border-teal-600">Enquiries I sent</Link>
+        <Link href="/subscribe" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-teal-800 hover:border-teal-600">Manage subscription</Link>
       </div>
 
       {/* PREVIEWS */}

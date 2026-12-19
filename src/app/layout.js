@@ -1,3 +1,4 @@
+import "./inter.css";
 import "./globals.css";
 import "./material-symbols.css";
 import { Providers } from "./Providers";
@@ -28,6 +29,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
+        <link rel="preload" href="/fonts/inter-5.3.2/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <Script
           src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="afterInteractive"
@@ -35,7 +37,7 @@ export default function RootLayout({ children }) {
       </head>
 
       <body
-        className="bg-slate-50 text-slate-900 antialiased"
+        className="bg-slate-50 text-slate-900"
       >
         <Providers>
           <SocketProvider>

@@ -17,7 +17,7 @@ html, body {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
 }
 * {
   -webkit-tap-highlight-color: transparent;
@@ -255,7 +255,7 @@ body {
 }
 /* Shared responsive and keyboard accessibility baseline. */
 html { max-width: 100%; }
-body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+body { font-family: var(--font-sans); }
 img, video { max-width: 100%; }
 :where(button, a, input, select, textarea):focus-visible { outline: 2px solid #087f80; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
@@ -312,6 +312,10 @@ img, video { max-width: 100%; }
   --nm-gold: #e9b76a;
   --nm-line: #dce4eb;
   --nm-muted: #53677d;
+  --nm-paper: #f6f8fb;
+  --nm-header-gradient: linear-gradient(115deg,#14283e 0%,#0b3645 70%,#104348 100%);
+  --nm-hero-gradient: radial-gradient(ellipse at 85% 15%,#104348 0%,transparent 60%), radial-gradient(ellipse at 0% 100%,#075357 0%,transparent 52%),#14283e;
+  --nm-panel-gradient: radial-gradient(ellipse at 5% 5%,#22646a,transparent 76%),linear-gradient(120deg,#14283e,#0b444d);
 }
 @layer base {
   body { background: var(--background); color: var(--foreground); }
@@ -328,9 +332,29 @@ img, video { max-width: 100%; }
   .nm-brand-action:hover { box-shadow: 0 6px 18px #14283e20; }
   .nm-brand-action:active { transform: translateY(1px); }
 }
-.nm-brand-header { background: linear-gradient(115deg,#14283e 0%,#0b3645 70%,#104348 100%); border-bottom: 1px solid #e9b76a55; }
+.nm-brand-header { background: var(--nm-header-gradient); border-bottom: 1px solid #e9b76a55; }
 .nm-brand-sidebar { background: linear-gradient(160deg,#14283e,#0b1d30 75%); }
 .nm-brand-auth { background: radial-gradient(ellipse at 90% 10%,#104348 0%,transparent 50%), radial-gradient(ellipse at 5% 90%,#075357 0%,transparent 45%),#0b1d30; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: #8191a3; }
 
 .nm-brand-header :where(a,button):focus-visible, .nm-brand-sidebar :where(a,button):focus-visible, .nm-brand-auth :where(a,button,input):focus-visible { outline-color: #e9b76a; }
+
+/* App-wide surface and typography baseline. Interactive components retain their local layouts. */
+body {
+  line-height: 1.55;
+  font-weight: 400;
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+  text-rendering: auto;
+}
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+/* Local type for map controls/markers; the map's geographic labels use its own style. */
+body .leaflet-container { font-family: var(--font-sans); }
+:where(input, select, textarea, button) { font-family: inherit; }
+@layer base {
+  *, ::before, ::after { border-color: var(--nm-line); }
+  button:disabled { cursor:not-allowed; }
+  :where(h1,h2,h3) { text-wrap:balance; }
+}

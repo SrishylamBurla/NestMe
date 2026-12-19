@@ -74,8 +74,8 @@ function Hero() {
   return <section className={styles.hero} aria-labelledby="hero-heading">
     <div className={`${styles.container} ${styles.heroGrid}`}>
       <div className={styles.heroCopy}>
-        <h1 id="hero-heading">Find the property<br className={styles.desktopBreak} /> that <em>fits your plans.</em></h1>
-        <p className={styles.heroDescription}>Discover homes, plots and commercial spaces. Compare listings, save your favourites and connect directly with listing owners or agents.</p>
+        <h1 id="hero-heading">Find a place<br className={styles.desktopBreak} /> that <em>fits your life.</em></h1>
+        <p className={styles.heroDescription}>Buy a home, find a rental or discover your next investment. Search homes, land and commercial spaces across India.</p>
         <form className={styles.searchPanel} onSubmit={submit}>
           <div className={styles.searchTabs} role="group" aria-label="Listing purpose">
             {purposes.map(item => <button type="button" key={item.value} aria-pressed={purpose === item.value} onClick={() => setPurpose(item.value)} className={purpose === item.value ? styles.activeTab : ""}>{item.label}</button>)}
@@ -97,7 +97,7 @@ function Hero() {
         </form>
       </div>
       <div className={styles.heroVisual}>
-        <div className={styles.heroPhoto}><Image src="/search/e1.jpg" alt="Modern apartment building exterior, illustrative" fill priority sizes="(max-width: 520px) 1px, (max-width: 850px) 100vw, 45vw" className={styles.cover} /><div className={styles.photoShade} /></div>
+        <div className={styles.heroPhoto}><Image src="/search/e1.jpg" alt="Modern apartment building exterior, illustrative" fill priority sizes="(max-width: 780px) 1px, 44vw" className={styles.cover} /><div className={styles.photoShade} /></div>
       </div>
     </div>
   </section>;
@@ -189,10 +189,10 @@ function Neighbourhoods() {
     return () => controller.abort();
   }, []);
   return <section className={styles.neighbourhoodBand}><div className={`${styles.container} ${styles.neighbourhoodGrid}`}>
-    <div><p className={styles.eyebrow}>LOCATION MATTERS</p><h2>Find the neighbourhood<br /> that feels like home.</h2><p className={styles.muted}>Explore cities with mapped NestMe listings. Get a better sense of available homes, asking prices and your options before you decide.</p><Link href="/explore?view=map" className={styles.primary}>Explore the map <Icon name="arrow_forward" /></Link></div>
+    <div><h2>Get to know the neighbourhood.</h2><p className={styles.muted}>Browse by city and explore local asking prices, nearby amenities and available properties.</p><Link href="/locality-insights" className={styles.primary}>Explore localities <Icon name="arrow_forward" /></Link></div>
     <div className={styles.cityList}>
-      {state.loading ? <p role="status" className={styles.muted}>Loading listing locations…</p> : state.locations.length ? state.locations.map(l => <Link key={`${l.city}:${l.state}`} href={propertyHref({ city: l.city })} className={styles.cityCard}><span className={styles.cityIcon}><Icon name="location_city" /></span><span><strong>{l.city}</strong><small>{l.state} · {l.count} mapped {l.count === 1 ? "listing" : "listings"}</small></span><Icon name="arrow_outward" /></Link>) : <div className={styles.cityCard}><span className={styles.cityIcon}><Icon name="map" /></span><span><strong>{state.error ? "Location suggestions unavailable" : "Discover available locations"}</strong><small>Use the map or property search to browse listings.</small></span></div>}
-      <Link href="/locality-insights" className={styles.textLink}>Explore localities <Icon name="arrow_forward" /></Link>
+      {state.loading ? <p role="status" className={styles.muted}>Loading listing locations…</p> : state.locations.length ? state.locations.map(l => <Link key={`${l.city}:${l.state}`} href={propertyHref({ city: l.city })} className={styles.cityCard}><span className={styles.cityIcon}><Icon name="location_city" /></span><span><strong>{l.city}</strong><small>{l.state} · {l.count} mapped {l.count === 1 ? "listing" : "listings"}</small></span><Icon name="arrow_outward" /></Link>) : <div className={styles.cityCard}><span className={styles.cityIcon}><Icon name="map" /></span><span><strong>{state.error ? "Location suggestions unavailable" : "Discover available locations"}</strong><small>Browse the property catalogue to explore available locations.</small></span></div>}
+      <Link href="/explore" className={styles.textLink}>Browse all locations <Icon name="arrow_forward" /></Link>
     </div>
   </div></section>;
 }
@@ -209,8 +209,8 @@ function ListingOptions({ user }) {
   return <section className={`${styles.container} ${styles.listingOptionsSection}`} id="listing-options" aria-labelledby="listing-options-heading">
     <div className={styles.sectionHeading}>
       <div>
-        <h2 id="listing-options-heading">List your property. Grow on NestMe.</h2>
-        <p className={styles.muted}>For homeowners, landlords, builders and real estate professionals. Start with one free listing, or manage your entire portfolio with a subscription.</p>
+        <h2 id="listing-options-heading">Have a property to list?</h2>
+        <p className={styles.muted}>Whether you are an owner or manage a property portfolio, choose the account that fits your needs.</p>
       </div>
     </div>
     <div className={styles.listingOptionGrid}>
@@ -257,8 +257,14 @@ export default function HomePage() {
         <Link href="/add-property" className={styles.navPost}><Icon name="add_circle" /> List property</Link>
       </div></nav>
       <Hero />
-      
       <Listings listings={listings} isFetching={isFetching} isError={isError} refetch={refetch} />
+      <section className={`${styles.container} ${styles.investmentSection}`} aria-labelledby="investment-heading">
+        <div className={styles.investmentCard}>
+          <div className={styles.investmentIcon}><Icon name="query_stats" /></div>
+          <div className={styles.investmentCopy}><h2 id="investment-heading">Buying to earn rental income?</h2><p>Use the AI Rental Finder to discover properties for sale and review available rental asking-price evidence.</p></div>
+          <Link href="/rental-finder" className={styles.secondary}>Find investment properties <Icon name="arrow_forward" /></Link>
+        </div>
+      </section>
       <Neighbourhoods />
       <section className={`${styles.container} ${styles.section}`}>
         <SectionHeading title="Property search tools" />

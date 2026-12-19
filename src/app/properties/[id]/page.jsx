@@ -19,7 +19,7 @@ import SimilarProperties from "@/components/SimilarProperties";
 import { canEditMedia, ratingSummary } from "@/lib/propertyDetails";
 import { isValidLocation, parsePriceLabel } from "@/lib/propertyValidation";
 
-const card="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 scroll-mt-24";
+const card="w-full min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 scroll-mt-24";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
 const text=value=>String(value||"").replaceAll("_"," ");
 const icon=(name)=><span aria-hidden="true" className="material-symbols-outlined text-[20px] text-teal-800">{name}</span>;
@@ -55,7 +55,7 @@ export default function PropertyDetailsPage(){
   const priceDisplay=property.priceLabel?`₹ ${String(property.priceLabel).replace(/^₹\s*/,"")}`:priceConsistent?money(price):"Price on request";
   const similarItems=(similar?.properties||[]).filter(p=>p._id!==property._id);
   return <div className="min-h-screen w-full min-w-0 bg-slate-50 text-slate-900">
-    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-3 py-4 pb-36 sm:px-6 lg:pb-12">
+    <main className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-3 py-4 pb-36 sm:px-6 lg:py-6 lg:pb-12">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link href="/explore" className="text-sm font-semibold text-teal-800">← Explore properties</Link>
         <div className="flex flex-wrap items-center gap-2"><CompareButton id={property._id}/><button disabled={saving} aria-pressed={!!property.isSaved} onClick={favorite} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium">{property.isSaved?"♥ Saved":"♡ Save"}</button><button onClick={share} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium">Share ↗</button></div>
@@ -66,8 +66,8 @@ export default function PropertyDetailsPage(){
           <section id="overview" className={card}>
             <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1">
               <div className="flex flex-wrap gap-2 text-xs font-medium"><span className="rounded-full bg-teal-50 px-3 py-1 text-teal-800">{isSale?"For sale":property.listingType==="rent"?"For rent":"For lease"}</span><span className="rounded-full bg-slate-100 px-3 py-1 capitalize">{text(property.listingStatus)||"Status unknown"}</span></div>
-              <h1 className="mt-3 break-words text-2xl font-bold sm:text-3xl">{property.title}</h1><p className="mt-1 break-words text-sm text-slate-500">{address}</p>
-            </div><div className="min-w-0 max-w-full"><p className="text-xs text-slate-500">Listing price</p><p className="break-words text-2xl font-bold text-teal-800">{priceDisplay}</p>{!priceConsistent&&<p className="text-xs text-amber-700">Confirm pricing with listing owner.</p>}</div></div>
+              <h1 className="mt-3 break-words text-2xl leading-tight font-bold sm:text-4xl">{property.title}</h1><p className="mt-1 break-words text-sm text-slate-500">{address}</p>
+            </div><div className="min-w-0 max-w-full"><p className="text-xs text-slate-500">Listing price</p><p className="break-words text-2xl font-bold text-slate-900 sm:text-3xl">{priceDisplay}</p>{!priceConsistent&&<p className="text-xs text-amber-700">Confirm pricing with listing owner.</p>}</div></div>
             <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">{[["bed","Bedrooms",property.beds??"—"],["bathtub","Bathrooms",property.baths??"—"],["square_foot","Area",property.areaSqFt?`${property.areaSqFt} sqft`:"—"],["apartment","Type",text(property.propertyType)||"—"]].map(([symbol,label,value])=><div key={label} className="min-w-0 rounded-xl border border-slate-100 bg-slate-50 p-3">{icon(symbol)}<p className="mt-1 break-words text-base font-semibold capitalize">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}</div>
             <nav aria-label="Property sections" className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">{[["description","About"],["location","Location"],["reviews","Reviews"],...(isSale&&priceConsistent?[["finance","Loan estimate"]]:[]),...(mediaEditable||property.floorPlanUrl||property.videoTourUrl||property.virtualTourUrl?[["media","Tours"]]:[])].map(([key,label])=><a key={key} href={`#${key}`} className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold">{label}</a>)}</nav>
           </section>

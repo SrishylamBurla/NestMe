@@ -1,12 +1,16 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MapContainer, TileLayer, useMap, useMapEvents, Polygon, Polyline } from "react-leaflet";
+import { MapContainer, useMap, useMapEvents, Polygon, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import ExploreMarkers from "./ExploreMarkers";
 import { explorerPrice } from "@/lib/unifiedExplore";
 import styles from "./unifiedExplorer.module.css";
+import { mapProvider } from "@/lib/mapProvider";
+import AuthorizedTileLayer from "@/components/maps/AuthorizedTileLayer";
+import MapUnavailable from "@/components/maps/MapUnavailable";
+import GoogleExploreMap from "@/components/maps/GoogleExploreMap";
 
 const COUNTRY_CENTER = [22.5, 79];
 function currentBounds(map) {
@@ -72,11 +76,12 @@ function MapBridge({ onReady, bounds, properties, selected, drawing, points, onP
   return null;
 }
 
-export default function UnifiedExploreMap({ properties, bounds, polygon, selected, onSelect, onArea, onClearArea }) {
+function LeafletExploreMap({ properties, bounds, polygon, selected, onSelect, onArea, onClearArea, onListView }) {
   const mapRef = useRef(null);
   const [drawing, setDrawing] = useState(false);
   const [points, setPoints] = useState([]);
   const [message, setMessage] = useState("");
+  const [tileError, setTileError] = useState("");
   const onReady = useCallback(map => { mapRef.current = map; }, []);
   const onPoint = point => setPoints(old => old.length < 60 ? [...old, point] : old);
   const draw = () => {
@@ -117,9 +122,10 @@ export default function UnifiedExploreMap({ properties, bounds, polygon, selecte
       { timeout: 10000 },
     );
   }
+  if (tileError) return <div className={styles.mapFrame}><MapUnavailable message={tileError} onRetry={()=>{setTileError("");setDrawing(false);setPoints([]);setMessage("");}} onListView={onListView}/></div>;
   return <div className={styles.mapFrame}>
     <MapContainer center={COUNTRY_CENTER} zoom={5} minZoom={3} maxBounds={[[-85,-180],[85,180]]} className={styles.leafletMap} worldCopyJump>
-      <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+      <AuthorizedTileLayer onError={setTileError}/>
       <MapBridge onReady={onReady} bounds={bounds} properties={properties} selected={selected} drawing={drawing} points={drawing?points:polygon} onPoint={onPoint} />
       {!drawing && <ExploreMarkers properties={properties} selected={selected} onSelect={onSelect} price={explorerPrice} />}
     </MapContainer>
@@ -134,6 +140,11 @@ export default function UnifiedExploreMap({ properties, bounds, polygon, selecte
         <button type="button" onClick={()=>{setDrawing(false);setPoints([]);setMessage("");}}>Cancel drawing</button>
       </>}
     </div>
-    {(message || (!properties.length && !drawing)) && <div className={styles.mapMessage} role="status">{message || "No saved map locations on this results page. All matching listings remain available in List view."}</div>}
+    {(message || (!properties.length && !drawing)) && <div className={styles.mapMessage} role="status" style={{bottom:56}}>{message || "No saved map locations on this results page. All matching listings remain available in List view."}</div>}
   </div>;
+}
+
+export default function UnifiedExploreMap(props) {
+  if (mapProvider.error) return <div className={styles.mapFrame}><MapUnavailable message={mapProvider.error} onListView={props.onListView}/></div>;
+  return mapProvider.provider === "google" ? <GoogleExploreMap {...props}/> : <LeafletExploreMap {...props}/>;
 }
