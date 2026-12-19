@@ -1,8 +1,8 @@
 import nextPWA from "next-pwa";
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants.js";
 
-const withPWA = nextPWA({
+const pwaOptions = {
   dest: "public",
-  disable: process.env.NODE_ENV === "development",
   cacheStartUrl: false,
   dynamicStartUrl: false,
   cacheOnFrontEndNav: false,
@@ -11,7 +11,7 @@ const withPWA = nextPWA({
     { urlPattern: /\/api\//, handler: "NetworkOnly" },
     { urlPattern: /\/_next\/static\//, handler: "CacheFirst", options: { cacheName: "nestme-static-v2", expiration: { maxEntries: 100, maxAgeSeconds: 2592000 } } }
   ],
-});
+};
 
 const nextConfig = {
   reactStrictMode: true,
@@ -45,4 +45,18 @@ const nextConfig = {
   },
 };
 
-export default withPWA(nextConfig);
+// Keep the custom development server and production build from sharing
+// Webpack output. Preserve PWA for normal production builds; the explicit
+// flag is for troubleshooting only.
+export default function config(phase) {
+  const isDevelopment = phase === PHASE_DEVELOPMENT_SERVER;
+  const withPWA = nextPWA({
+    ...pwaOptions,
+    disable: isDevelopment || process.env.NESTME_DISABLE_PWA === "1",
+  });
+
+  return withPWA({
+    ...nextConfig,
+    distDir: isDevelopment ? ".next-dev" : ".next",
+  });
+}
