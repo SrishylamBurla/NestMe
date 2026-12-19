@@ -19,7 +19,7 @@ export default function AccountCenterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white pb-28">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white pb-6">
       <ProfileHeader user={user} />
       <ProfileSection user={user} />
       <ProfileFooter />

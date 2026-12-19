@@ -16,7 +16,6 @@ import StatsScroll from "@/components/agent/StatsScroll";
 import QuickActions from "@/components/agent/QuickActions";
 import LeadsPreview from "@/components/agent/LeadsPreview";
 import PropertiesPreview from "@/components/agent/PropertiesPreview";
-import BottomNav from "@/components/agent/BottomNav";
 import Appointments from "@/components/agent/Appointments";
 
 export default function AgentDashboardPage() {
@@ -77,7 +76,7 @@ export default function AgentDashboardPage() {
   ).length;
 
   return (
-    <div className="bg-slate-50 min-h-screen max-w-7xl mx-auto pb-24 mobile-safe-top font-sans sm:px-4">
+    <div className="bg-slate-50 min-h-screen max-w-7xl mx-auto pb-4 mobile-safe-top font-sans sm:px-4">
 
       {/* ✅ FIXED: pass correct user */}
       <DashboardHeader user={user} />
@@ -104,7 +103,6 @@ export default function AgentDashboardPage() {
       <LeadsPreview agentId={agentId} />
       <PropertiesPreview agentId={agentId} />
 
-      <BottomNav />
     </div>
   );
 }

@@ -58,3 +58,23 @@
 @media (max-width:780px) { .inner { width:calc(100% - 32px); } .accountName,.accountChevron { display:none; } .accountButton { padding:0 4px; } }
 @media (max-width:520px) { .inner { width:calc(100% - 24px); gap:4px; min-height:48px; } .brand { font-size:19px; gap:3px; } .brand img { width:36px; height:36px; } .actions { gap:2px; } .aiLabel { display:none; } .aiShort { display:inline; } .aiLink { min-height:38px; padding:0 6px; gap:3px; font-size:12px; } .aiLink :global(.material-symbols-outlined) { font-size:19px; } .iconButton { width:40px; min-height:44px; } .avatar { width:30px; height:30px; } .accountButton { min-width:36px; } .login { padding-inline:11px; } }
 @media (max-width:350px) { .brand img { width:30px; height:30px; } .brand { font-size:18px; } .iconButton { width:36px; } .aiLink { padding-inline:4px; } }
+
+/* On routes with the shared mobile nav the header keeps saved/notifications,
+   but only the bottom navigation opens the account menu. */
+@media (max-width:767.98px) {
+  .desktopAccountButton { display:none; }
+  .mobileAccountDrawer {
+    inset:auto 0 0;
+    width:100%;
+    max-width:100%;
+    height:min(85dvh,720px);
+    max-height:85dvh;
+    border-radius:24px 24px 0 0;
+    border:1px solid var(--nm-line);
+    box-shadow:0 -12px 40px #0b1d3038;
+  }
+  .mobileAccountDrawer .drawerHeader { padding-top:14px; }
+  .mobileAccountDrawer .profileBlock { padding-block:14px; }
+  .mobileAccountDrawer .drawerBody { padding-block:9px; }
+}
+.mobileAccountDrawer :where(a,button):focus-visible { outline-color:var(--nm-primary); }

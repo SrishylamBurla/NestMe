@@ -23,7 +23,7 @@ export default function Footer() {
   return <footer className={styles.footer}>
     <div className={styles.inner}>
       <div className={styles.brandBlock}>
-        <Link href="/" className={styles.brand}><Image src="/splashlogo.png" alt="" width={48} height={48}/><span>NestMe<span>.</span></span></Link>
+        <Link href="/" className={styles.brand}><Image src="/splashlogo.png" alt="" width={48} height={48}/><span>NestMe</span></Link>
         <p>Discover properties across India, connect with owners and agents, or list your own property.</p>
       </div>
       {groups.map(group=><nav key={group.title} aria-label={group.title} className={styles.group}><h2>{group.title}</h2>{group.links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}</nav>)}

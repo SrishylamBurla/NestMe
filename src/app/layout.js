@@ -5,6 +5,7 @@ import { Providers } from "./Providers";
 import { Toaster } from "react-hot-toast";
 
 import AuthProvider from "@/components/AuthProvider";
+import BottomNav from "@/components/BottomNav";
 import { SocketProvider } from "@/context/SocketProvider";
 import Script from "next/script";
 
@@ -43,6 +44,7 @@ export default function RootLayout({ children }) {
           <SocketProvider>
             <AuthProvider>
               {children}
+              <BottomNav />
             </AuthProvider>
 
             <Toaster

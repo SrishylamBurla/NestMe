@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic";
 import { useGetSavedPropertiesQuery } from "@/store/services/savedApi";
 import SavedPropertyCard from "@/components/saved/SavedPropertyCard";
 import SavedSkeleton from "@/components/saved/SavedSkeleton";
-import BottomNav from "@/components/BottomNav";
 import { useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
@@ -15,7 +14,7 @@ export default function SavedPropertiesPage() {
   const savedProperties = data?.saved || [];
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 mobile-safe-top">
+    <div className="min-h-screen bg-gray-50 pb-4 mobile-safe-top">
 
       {/* HEADER */}
       <header className="sticky top-0 z-50 shadow-sm">
@@ -79,7 +78,6 @@ export default function SavedPropertiesPage() {
 
       </main>
 
-      <BottomNav active="saved" />
     </div>
   );
 }
