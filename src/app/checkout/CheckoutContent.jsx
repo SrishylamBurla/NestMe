@@ -1,261 +1,85 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import Script from "next/script";
+import { useSearchParams } from "next/navigation";
+import { useRef,useState } from "react";
+import { Account,Benefits,Help,Shell,button,card,date,money,request } from "@/components/billing/Billing";
 
-import { useSearchParams, useRouter } from "next/navigation";
-import {
-  useCreateOrderMutation,
-  useVerifyPaymentMutation,
-  useCreateStripeSessionMutation,
-} from "@/store/services/SubscribeApi";
-
-import { toast } from "react-hot-toast";
-import { useAuth } from "@/hooks/useAuth";
-
-export default function CheckoutContent() {
-  const params = useSearchParams();
-  const router = useRouter();
-
-  const plan = params.get("plan");
-
-  const { user, refetch } = useAuth();
-
-  const [createOrder] = useCreateOrderMutation();
-  const [verifyPayment] = useVerifyPaymentMutation();
-
-  const [createStripeSession] = useCreateStripeSessionMutation();
-
-
-
-  const [gateway, setGateway] = useState('razorpay');
-  const [paying,setPaying]=useState(false);
-
-  // const country=Intl.DateTimeFormat() .resolvedOptions() .locale;
-
-  const priceMap = {
-    basic: 999,
-  };
-
-  const price = gateway==="stripe"?"US$12":"₹"+priceMap[plan];
-
-  const handleRazorpayPayment = async () => {
-    if(paying)return;
-    setPaying(true);
-    const loading = toast.loading("Preparing payment...");
-
-    try {
-      const order = await createOrder(plan).unwrap();
-
-      toast.dismiss(loading);
-
-      const options = {
-        key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
-        amount: order.amount,
-        currency: "INR",
-        order_id: order.id,
-        name: "NestMe",
-        description: `${plan} Plan Subscription`,
-
-        handler: async function (response) {
-          const verifyToast = toast.loading("Verifying...");
-
-          try {
-            const res = await verifyPayment(response).unwrap();
-
-            toast.dismiss(verifyToast);
-
-            if (res.success) {
-              toast.success("Payment Successful!");
-              await refetch();
-              router.push(`/agents/${res.agentProfileId}/dashboard`);
-            }
-          } catch {
-            toast.dismiss(verifyToast);
-            toast.error("Payment verification pending. Check your subscription or contact support before paying again.");
-          } finally {setPaying(false);}
-        },
-
-        modal: {
-          ondismiss: () => {setPaying(false);toast.error("Payment cancelled");},
-        },
-        prefill: {
-          name: user?.name,
-          email: user?.email,
-        },
-      };
-      
-      const rzp = new window.Razorpay(options);
-      rzp.open();
-    } catch {
-      toast.dismiss(loading);
-      setPaying(false);
-      toast.error("Payment failed");
-    }
-  };
-
-  const handleStripePayment = async () => {
-    if(paying)return;
-    setPaying(true);
-    try {
-      const res = await createStripeSession(
-        plan
-      ).unwrap();
-      window.location.href = res.url;
-    }
-    catch {
-      setPaying(false);
-      toast.error(
-        'Stripe payment failed'
-      );
-    }
-  };
-
-  const handlePayment = () => {
-    if (gateway === 'razorpay') {
-      handleRazorpayPayment();
-    }
-    else {
-      handleStripePayment();
-    }
+function Checkout({user,data}){
+  const [selected,setSelected]=useState(data.gateways[0]?.id);
+  const [state,setState]=useState("idle");
+  const [ready,setReady]=useState(false);
+  const [error,setError]=useState("");
+  const lock=useRef(false);
+  const gateway=data.gateways.find(g=>g.id===selected);
+  const busy=state!=="idle";
+  if(!gateway)return <div className={card}>Checkout is unavailable. <Link href="/subscribe" className="underline">Review your plan</Link></div>;
+  const razor=gateway.id==="razorpay";
+  const configured=Boolean(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
+  function reset(message){
+    lock.current=false;setState("idle");setError(message);
   }
-
-  if (plan!=="basic") {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-white bg-black">
-        Invalid Plan
-      </div>
-    );
+  async function pay(){
+    if(lock.current)return;
+    lock.current=true;setError("");setState("opening");
+    try{
+      if(!razor){
+        const {url}=await request("payment/stripe/create",{plan:"basic"});
+        if(new URL(url).origin!=="https://checkout.stripe.com")throw Error("Stripe checkout is unavailable.");
+        window.location.assign(url);return;
+      }
+      if(!window.Razorpay)throw Error("Razorpay is still loading. Refresh to try again.");
+      const order=await request("payment/create-order",{plan:"basic"});
+      if(!order.id||order.amount!==gateway.amount||order.currency!==gateway.currency)throw Error("The order did not match your plan. Refresh to try again.");
+      let submitted=false;
+      const checkout=new window.Razorpay({
+        key:process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,order_id:order.id,amount:order.amount,currency:order.currency,
+        name:"NestMe",description:"Agent plan · 30 days",prefill:{name:user.name,email:user.email},theme:{color:"#0f766e"},
+        modal:{ondismiss:()=>{if(!submitted)reset("Checkout closed. If you were charged, check payment history first.");}},
+        handler:async proof=>{
+          if(submitted)return;
+          submitted=true;setState("verifying");
+          try{
+            if(proof.razorpay_order_id!==order.id)throw Error();
+            const result=await request("payment/verify",proof);
+            if(!result.success)throw Error();
+            window.location.replace("/subscribe");
+          }catch{
+            setState("pending");
+            setError("Payment confirmation is pending. Check payment history before paying again.");
+          }
+        }
+      });
+      checkout.open();
+    }catch(e){reset(e.message||"Could not open checkout.");}
   }
-
-  
-
-  return (
-<>
-
-    <div className="min-h-screen mobile-safe-top bg-gradient-to-br from-slate-950 via-teal-950 to-slate-950 text-white flex items-center justify-center px-4">
-
-      <div className="max-w-md w-full space-y-6">
-
-        {/* HEADER */}
-        <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold">Secure Checkout</h1>
-          <p className="text-sm text-slate-400">
-            Complete your subscription in seconds
-          </p>
-        </div>
-
-        {/* CARD */}
-        <div className="bg-white/5 backdrop-blur-2xl border border-white/10 rounded-3xl p-6 space-y-6 shadow-2xl">
-
-          {/* PLAN */}
-          <div className="bg-gradient-to-br from-teal-600 to-teal-700 rounded-2xl p-6 text-center relative overflow-hidden">
-
-            {/* Glow */}
-            <div className="absolute inset-0 bg-white/10 backdrop-blur-xl" />
-
-            <div className="relative space-y-2">
-              <p className="text-xs uppercase tracking-widest opacity-80">
-                NestMe Agent Plan
-              </p>
-
-              <h2 className="text-4xl font-bold">{price}</h2>
-
-              <p className="text-sm opacity-80">
-                30-day access • Manual renewal
-              </p>
-            </div>
-          </div>
-
-          {/* FEATURES */}
-          {/* <div className="space-y-3 text-sm">
-        <Feature text="Unlimited property listings" />
-        <Feature text="Verified buyer & tenant leads" />
-        <Feature text="Priority listing visibility" />
-        <Feature text="Direct buyer contact access" />
-      </div> */}
-
-          {/* DIVIDER */}
-          <div className="border-t border-white/10" />
-
-          {/* TOTAL */}
-          <div className="flex justify-between items-center text-sm">
-            <span className="text-slate-400">Total</span>
-            <span className="text-lg font-semibold">{price}</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-
-            <button
-              onClick={() => setGateway('razorpay')}
-
-              className={`p-4 rounded-xl border
-${gateway === 'razorpay'
-                  ?
-                  'border-teal-500 bg-teal-500/20'
-                  :
-                  'border-white/10'
-                }
-`}
-            >
-              🇮🇳 Razorpay
-            </button>
-            <button
-              onClick={() => setGateway(
-                'stripe'
-              )}
-              className={`p-4 rounded-xl border
-${gateway === 'stripe' ?
-                  'border-teal-500 bg-teal-500/20'
-                  :
-                  'border-white/10'
-                }
-`}
-            >
-              🌍 Stripe
-            </button>
-          </div>
-
-          <p className="text-center text-sm text-slate-300">Choose your payment method. The total above is the amount charged.</p>
-
-          {/* CTA */}
-          <button
-            onClick={handlePayment} disabled={paying||!user}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold text-lg hover:scale-[1.02] transition shadow-xl"
-          >
-            {gateway === 'stripe' ? 'Pay with Stripe' : 'Pay with Razorpay'}
-          </button>
-
-          {/* TRUST */}
-          <div className="text-center text-xs text-slate-400 space-y-1">
-            <p>🔒 100% Secure Payments</p>
-            <p>Powered by {gateway === 'stripe' ? 'Stripe' : 'Razorpay'
-            }</p>
-
-          </div>
-
-        </div>
-
-        {/* BACK */}
-        <button
-          onClick={() => router.back()}
-          className="w-full text-sm text-slate-400 hover:text-white transition"
-        >
-          ← Back
-        </button>
-
-      </div>
-    </div>
-    </>
-  );
+  return <>
+    {data.gateways.some(g=>g.id==="razorpay")&&<Script src="https://checkout.razorpay.com/v1/checkout.js" onReady={()=>setReady(true)} onError={()=>setError("Razorpay could not load. Check your connection or content blocker.")}/>}
+    <section className={card}>
+      <p className="text-xs font-bold uppercase tracking-widest text-teal-700">{data.isActive?"Renewal":"New subscription"}</p>
+      <h2 className="mt-2 text-2xl font-bold">NestMe Agent</h2>
+      <Benefits/>
+      <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-700">{data.isActive?"Adds 30 days after "+date(data.subscription.endDate):"30 days from confirmed payment"}. No automatic renewal.</p>
+      <fieldset disabled={busy} className="mt-5 space-y-2">
+        <legend className="mb-2 font-bold">Payment method</legend>
+        {data.gateways.map(g=><label key={g.id} className={"flex cursor-pointer flex-wrap items-center gap-3 rounded-xl border p-4 "+(selected===g.id?"border-teal-700 bg-teal-50":"border-slate-200")}>
+          <input type="radio" name="gateway" className="accent-teal-700" checked={selected===g.id} onChange={()=>{setSelected(g.id);setError("");}}/>
+          <span className="font-semibold">{g.name}</span>{g.test&&<span className="text-xs font-bold text-amber-800">Test mode</span>}
+          <strong className="ml-auto">{money(g)}</strong>
+        </label>)}
+      </fieldset>
+      <div className="my-5 flex justify-between text-lg font-bold"><span>Total today</span><span>{money(gateway)}</span></div>
+      {error&&<p className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="alert">{error}</p>}
+      {state==="pending"?<Link className={button} href="/subscribe#payments">Check order status</Link>:
+        <button className={button+" w-full"} disabled={busy||(razor&&(!ready||!configured))} onClick={pay}>
+          {state==="verifying"?"Verifying payment…":busy?"Opening checkout…":razor&&!configured?"Payment key unavailable":razor&&!ready?"Loading Razorpay…":(gateway.test?"Test payment ":"Pay ")+money(gateway)}</button>}
+    </section>
+    <Help/>
+  </>;
 }
-
-// function Feature({ text }) {
-//   return (
-//     <div className="flex gap-3 items-center">
-//       <div className="h-5 w-5 bg-teal-500 rounded-full flex items-center justify-center text-xs">
-//         ✓
-//       </div>
-//       <p className="text-slate-300">{text}</p>
-//     </div>
-//   );
-// }
+export default function CheckoutContent(){
+  const params=useSearchParams();
+  return <Shell title="Review your order" back="/subscribe">{params.get("plan")!=="basic"?<p className={card}>Choose an available plan from <Link className="underline" href="/subscribe">Plan & payments</Link>.</p>:
+    <Account>{(data,user)=><Checkout data={data} user={user}/>}</Account>}</Shell>;
+}

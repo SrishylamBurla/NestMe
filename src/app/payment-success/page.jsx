@@ -1,63 +1,29 @@
 "use client";
+import Link from "next/link";
+import { Suspense,useEffect,useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Shell,Help,card,button,request } from "@/components/billing/Billing";
 
-import { Suspense, useEffect, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import { toast } from "react-hot-toast";
-import { useVerifyStripeMutation } from "@/store/services/SubscribeApi";
-import { useAuth } from "@/hooks/useAuth";
-
-function PaymentSuccessContent() {
-  const router = useRouter();
-  const params = useSearchParams();
-  const sessionId = params.get("session_id");
-  const { refetch } = useAuth();
-  const [verifyStripe] = useVerifyStripeMutation();
-  const verification = useRef(null);
-
-  useEffect(() => {
-    if (!sessionId) return;
-    let active = true;
-
-    // Reuse the same verification promise for the same session when
-    // React re-runs this effect or its development Strict Mode check.
-    if (verification.current?.sessionId !== sessionId) {
-      verification.current = {
-        sessionId,
-        promise: verifyStripe(sessionId).unwrap(),
-      };
+function Verify({reference}){
+  const [pending,setPending]=useState(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    async function verify(){
+      try{
+        const result=await request("payment/stripe/verify",{sessionId:reference},controller.signal);
+        if(!result.success)throw Error();
+        if(!controller.signal.aborted)window.location.replace("/subscribe");
+      }catch{if(!controller.signal.aborted)setPending(true);}
     }
-    const task = verification.current;
-
-    async function completeVerification() {
-      try {
-        const res = await task.promise;
-        if (!active) return;
-        if (res.success) {
-          toast.success("Payment Successful");
-          await refetch();
-          if (active) router.push(`/agents/${res.agentProfileId}/dashboard`);
-        } else {
-          toast.error("Verification Failed");
-        }
-      } catch {
-        if (active) toast.error("Verification Failed");
-      }
-    }
-    completeVerification();
-    return () => { active = false; };
-  }, [sessionId, verifyStripe, refetch, router]);
-
-  return (
-    <div className="min-h-screen flex items-center justify-center">
-      {sessionId ? "Verifying Payment..." : "Missing payment session."}
-    </div>
-  );
+    verify();
+    return ()=>controller.abort();
+  },[reference]);
+  return <div className={card} role="status">{pending?<><p className="mb-4">We could not confirm payment yet. Check the order in your account.</p><Link className={button} href="/subscribe#payments">Review payments</Link></>:"Confirming payment with Stripe…"}</div>;
 }
-
-export default function Page() {
-  return (
-    <Suspense fallback={<div className="min-h-screen flex items-center justify-center">Verifying Payment...</div>}>
-      <PaymentSuccessContent />
-    </Suspense>
-  );
+function Result(){
+  const id=useSearchParams().get("session_id");
+  return id&&/^cs_[a-zA-Z0-9_]{1,252}$/.test(id)?<Verify key={id} reference={id}/>:<p className={card}>Missing or invalid payment session.</p>;
+}
+export default function Page(){
+  return <Shell title="Payment status" back="/subscribe"><Suspense fallback={<p className={card}>Loading…</p>}><Result/></Suspense><Help/></Shell>;
 }

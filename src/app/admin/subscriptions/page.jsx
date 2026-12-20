@@ -34,9 +34,10 @@ export default function AdminSubscriptionsPage() {
   );
 
   const getSubscriptionStatus = (subscription) => {
+    if (subscription.status === "cancelled" || subscription.status === "expired") return subscription.status;
     if (!subscription.endDate) return "pending";
 
-    return new Date(subscription.endDate) < new Date()
+    return new Date(subscription.endDate) <= new Date()
       ? "expired"
       : "active";
   };
@@ -204,6 +205,7 @@ export default function AdminSubscriptionsPage() {
           "all",
           "active",
           "pending",
+          "cancelled",
           "expired",
         ].map((tab) => (
           <button
@@ -388,7 +390,7 @@ export default function AdminSubscriptionsPage() {
               {/* STATUS */}
               <div className="absolute top-3 right-3">
                 <StatusBadge
-                  status={s.status}
+                  status={getSubscriptionStatus(s)}
                 />
               </div>
 
@@ -507,6 +509,7 @@ export default function AdminSubscriptionsPage() {
 function StatusBadge({
   status,
 }) {
+  if (status === "cancelled") return <span className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">Cancelled</span>;
   if (status === "active") {
     return (
       <span

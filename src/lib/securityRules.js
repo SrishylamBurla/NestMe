@@ -49,7 +49,7 @@ export function safeEqual(a,b) {
 export function validRazorpayPayment(order,payment,userId) {
   return !!order && !!payment && String(order.user)===String(userId) &&
     order.provider==="razorpay" && order.plan===BASIC_PLAN.plan && order.amount===BASIC_PLAN.razorpayAmount && order.currency==="INR" &&
-    payment.order_id===order.externalId && payment.status==="captured" && payment.amount===order.amount && payment.currency===order.currency && typeof payment.id==="string";
+    payment.order_id===order.externalId && payment.status==="captured" && !payment.amount_refunded && !payment.refund_status && payment.amount===order.amount && payment.currency===order.currency && typeof payment.id==="string";
 }
 export function validStripePayment(order,session,userId) {
   return !!order && !!session && String(order.user)===String(userId) &&

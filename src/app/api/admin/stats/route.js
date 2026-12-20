@@ -1,35 +1,9 @@
 import { protectedRoute } from "@/lib/apiProtection";
-// import User from "@/models/User";
-// import Property from "@/models/Property";
-// import Lead from "@/models/Lead";
-// import Subscription from "@/models/Subscription";
-// import connectDB from "@/lib/db";
-// import { NextResponse } from "next/server";
-
-
-// export async function GET() {
-//   await connectDB();
-
-//   const revenueData = await Subscription.aggregate([
-//     { $group: { _id: null, total: { $sum: "$price" } } }
-//   ]);
-
-//   return NextResponse.json({
-//     users: await User.countDocuments(),
-//     agents: await User.countDocuments({ role: "agent" }),
-//     properties: await Property.countDocuments(),
-//     leads: await Lead.countDocuments(),
-//     revenue: revenueData[0]?.total || 0
-//   });
-// }
-
-
-
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectDB from "@/lib/db";
 
-import Subscription from "@/models/Subscription"
+import PaymentOrder from "@/models/PaymentOrder";
 
 import User from "@/models/User";
 import Property from "@/models/Property";
@@ -47,9 +21,11 @@ export const GET=protectedRoute(async()=>{
     const leadsCount = await Lead.countDocuments();
 
 
-    const revenueData = await Subscription.aggregate([
-    { $group: { _id: null, total: { $sum: "$price" } } }
-  ]);
+    const totals = await PaymentOrder.aggregate([
+      {$match:{status:"credited"}},
+      {$group:{_id:{$toUpper:"$currency"},minor:{$sum:"$amount"}}}
+    ]);
+    const gross=Object.fromEntries(totals.map(row=>[row._id,row.minor/100]));
 
     /* ================= TOTAL VIEWS ================= */
 
@@ -133,7 +109,7 @@ export const GET=protectedRoute(async()=>{
     agents: await User.countDocuments({ role: "agent" }),
     properties: await Property.countDocuments(),
     leads: await Lead.countDocuments(),
-    revenue: revenueData[0]?.total || 0
+    revenue:gross.INR || 0, gross
     });
   } catch (error) {
     console.error("ADMIN STATS ERROR:", error);

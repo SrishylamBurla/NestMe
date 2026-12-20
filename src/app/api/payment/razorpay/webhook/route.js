@@ -21,7 +21,7 @@ export async function POST(req){
   const order=await PaymentOrder.findById("razorpay:"+reference.order_id);
   if(!order)return json({received:true,matched:false}); // other/older orders are reconciled manually
   const payment=await razorpayClient().payments.fetch(reference.id);
-  if(!validRazorpayPayment(order,payment,order.user))return json({message:"Payment does not match the recorded order"},409);
+  if(payment?.id!==reference.id||!validRazorpayPayment(order,payment,order.user))return json({message:"Payment does not match the recorded order"},409);
   await activateSubscription(order.user,order._id,payment.id);
   return json({received:true});
  }catch(e){return apiFailure(e);}

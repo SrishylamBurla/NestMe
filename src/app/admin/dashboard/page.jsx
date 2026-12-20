@@ -41,8 +41,8 @@ export default function AdminDashboard() {
       icon: <BarChart3 size={24} />,
     },
     {
-      title: "Revenue",
-      value: `₹${stats.revenue || 0}`,
+      title: "Gross payments",
+      value: [`₹${stats.revenue || 0}`,stats.gross?.USD ? `US$${stats.gross.USD}` : null].filter(Boolean).join(" · "),
       icon: <IndianRupee size={24} />,
     },
   ];

@@ -1,276 +1,80 @@
-
-
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useGetAgentSubscriptionQuery } from "@/store/services/SubscribeApi";
-import {
-  useCreateOrderMutation,
-  useVerifyPaymentMutation,
-  useCancelSubscriptionMutation,
-} from "@/store/services/SubscribeApi";
-import { toast } from "react-hot-toast";
-import { useAuth } from "@/hooks/useAuth";
+import Link from "next/link";
+import { ArrowUpRight, Building2, ReceiptText } from "lucide-react";
+import { Account, Benefits, Shell, button, card, date, link, money, request } from "@/components/billing/Billing";
 
-export default function SubscribePage() {
-  const router = useRouter();
-
-  const { user, isLoading, refetch } = useAuth();
-  const [loading, setLoading] = useState(false);
-
-
-  const [cancelSubscription, { isLoading: cancelling }] =
-    useCancelSubscriptionMutation();
-  const {
-    data,
-    refetch: refetchSubscription
-
-  } = useGetAgentSubscriptionQuery(undefined, { skip: !user });
-  const [createOrder] = useCreateOrderMutation();
-  const [verifyPayment] = useVerifyPaymentMutation();
-
-  /* ================= CANCEL ================= */
-
-
-
-  const handleCancel = async () => {
-
-    try {
-      await cancelSubscription().unwrap();
-      await refetch();
-      await refetchSubscription();
-      router.refresh();
-      window.location.reload();
-      toast.success(
-        'Subscription cancelled'
-      );
-    } catch (err) {
-      toast.error(err?.data?.message || "Cancel failed");
-    }
-  };
-
-  /* ================= LOADING ================= */
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        Loading...
-      </div>
-    );
+function Plan({data}){
+  const [busy,setBusy]=useState("");
+  const [notice,setNotice]=useState("");
+  const [cancel,setCancel]=useState(false);
+  const active=data.isActive;
+  const count=data.access.count;
+  async function check(order){
+    setBusy(order.reference);setNotice("");
+    try{
+      const result=await request("payment/reconcile",{provider:order.provider,reference:order.reference});
+      if(result.status==="credited"){window.location.replace("/subscribe");return;}
+      setNotice("Payment has not been confirmed. If you were charged, please wait and check again before paying.");
+    }catch(e){setNotice(e.message);}
+    finally{setBusy("");}
   }
-
-  /* ================= ALREADY AGENT ================= */
-  const sub = data?.subscription;
-
-  const hasSubscription =
-    sub?.status === 'active' &&
-    new Date(sub.endDate) > new Date();
-
-  const isAgent =
-    sub?.status === 'active'
-    &&
-    sub?.endDate
-    &&
-    new Date(sub.endDate) > new Date();
-
-  if (isAgent) {
-    const sub = data?.subscription;
-    const isExpired = false;
-
-    return (
-      <div className="min-h-screen mobile-safe-top bg-slate-900 text-white flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-slate-800/80 backdrop-blur-xl border border-white/10 rounded-3xl p-8 space-y-6 shadow-2xl">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold">Your Agent Plan</h2>
-            <p className="text-slate-400 text-sm">
-              Manage your subscription
-            </p>
-          </div>
-
-          {/* PLAN */}
-          <div className="bg-gradient-to-r from-teal-600 to-teal-700 rounded-2xl p-6 text-center shadow-xl">
-            <p className="text-xs uppercase opacity-80">
-              Current Plan
-            </p>
-
-            <p className="text-3xl font-bold capitalize">
-              {sub?.plan || "Basic"}
-            </p>
-
-            <p className="text-sm opacity-90">
-              30-day access
-            </p>
-          </div>
-
-          {/* DETAILS */}
-          <div className="space-y-3 text-sm">
-            <Detail
-              label="Status"
-              value={isExpired ? "Expired" : "Active"}
-            />
-
-            <Detail
-              label="Expiry Date"
-              value={
-                sub?.endDate
-                  ? new Date(sub.endDate).toLocaleDateString()
-                  : "—"
-              }
-            />
-
-            <Detail
-              label="Days Remaining"
-              value={
-                isExpired
-                  ? "Expired"
-                  : `${data?.daysRemaining ?? 0} days`
-              }
-            />
-          </div>
-
-          {isExpired && (
-            <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
-              <h3 className="font-semibold text-red-400">
-                Subscription Expired
-              </h3>
-
-              <p className="text-sm text-slate-300 mt-1">
-                Your agent benefits have been paused.
-                Renew your subscription to continue
-                receiving leads and accessing the
-                agent dashboard.
-              </p>
-            </div>
-          )}
-
-          {/* ACTIONS */}
-          {!isExpired && (
-            <button
-              onClick={() =>
-                router.push(`/agents/${user.agentProfileId}/dashboard`)
-              }
-              className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold"
-            >
-              Go to Dashboard
-            </button>
-          )}
-
-          <button
-            onClick={() => router.push("/checkout?plan=basic")}
-            className={`w-full py-3 rounded-xl font-semibold transition ${isExpired
-              ? "bg-red-500 hover:bg-red-600 text-white"
-              : "bg-white/10 hover:bg-white/20"
-              }`}
-          >
-            {isExpired
-              ? "Renew Subscription"
-              : "Renew Subscription"}
-          </button>
-
-          {!isExpired &&
-            <button
-              onClick={handleCancel}
-              disabled={cancelling}
-              className="w-full py-3 rounded-xl bg-red-500 hover:bg-red-600 font-semibold transition"
-            >
-              {cancelling ? "Cancelling..." : "Cancel Subscription"}
-            </button>}
-        </div>
-      </div>
-    );
+  async function end(){
+    setBusy("end");
+    try{
+      await request("agent/subscribe/cancel",{});
+      window.location.replace("/subscribe");
+    }catch(e){setNotice(e.message);setCancel(false);setBusy("");}
   }
-
-  /* ================= SUBSCRIBE PAGE ================= */
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-teal-950 to-slate-950 text-white px-5 py-14">
-      <div className="max-w-5xl mx-auto space-y-12">
-
-        <div className="text-center pt-12 space-y-4">
-          <h1 className="text-4xl md:text-5xl font-bold">
-            Grow Your Real Estate Business
-            <span className="block bg-gradient-to-r from-teal-400 to-teal-400 bg-clip-text text-transparent">
-              with NestMe Agent
-            </span>
-          </h1>
-
-          <p className="text-slate-400 max-w-2xl mx-auto">
-            Manage your listings, enquiries and property portfolio in one dedicated workspace.
-          </p>
-        </div>
-
-        <div className="bg-white/5 border border-white/10 rounded-3xl p-8 md:p-12">
-          <div className="grid md:grid-cols-2 gap-10 items-center">
-
-            <div className="space-y-6">
-              <h2 className="text-5xl font-bold">
-                ₹999
-                <span className="text-lg text-slate-400">/30 days</span>
-              </h2>
-              <p className="text-sm text-slate-400">30-day access. Renew manually to continue unlimited listings.</p>
-
-              <button
-                onClick={() => router.push(user ? "/checkout?plan=basic" : "/login?next=%2Fsubscribe")}
-                disabled={loading}
-                className="w-full px-8 py-4 rounded-xl bg-gradient-to-r from-teal-500 to-teal-700 font-semibold"
-              >
-                {loading ? "Processing..." : "Subscribe Now"}
-              </button>
-            </div>
-            {/* 
-            <div className="space-y-4 text-sm">
-              <Feature text="Unlimited listings" />
-              <Feature text="Verified leads" />
-              <Feature text="Analytics dashboard" />
-              <Feature text="Priority approval" />
-              <Feature text="Direct buyer contact" />
-            </div> */}
-
-            <div className="space-y-3 text-sm">
-              <Feature text="Unlimited property listings" />
-              <Feature text="Manage buyer and tenant enquiries" />
-              <Feature text="Dedicated agent dashboard and listing performance" />
-              <Feature text="Manage property visits and leads" />
-            </div>
-
-          </div>
-        </div>
-
+  return <>
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3"><div className="rounded-xl bg-teal-50 p-3 text-teal-800"><Building2/></div>
+          <div><p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Current plan</p>
+            <h2 className="text-2xl font-bold">{active?"NestMe Agent":"Free"}</h2></div></div>
+        <span className="rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-800">{active?data.daysRemaining+" days left":count?"Free listing used":"1 listing available"}</span>
       </div>
-    </div>
-  );
+      <p className="mt-5 text-sm leading-6 text-slate-600">{active?"Unlimited listings until "+date(data.subscription.endDate)+".":data.status==="expired"?"Your agent plan has expired. Your listings are still yours.":data.status==="cancelled"?"Agent access has ended. Your listings are still yours.":"Your account includes one property listing."}</p>
+      <p className="mt-2 font-semibold">{count} {count===1?"property":"properties"} listed{active?" · Unlimited allowance":count?" · Upgrade to post more":""}</p>
+      <div className="mt-5 flex flex-wrap gap-3">
+        {active&&<Link className={button} href={`/agents/${data.agentProfileId}/dashboard`}>Agent dashboard <ArrowUpRight size={16}/></Link>}
+        <Link href={data.access.canPost?"/add-property":"/my-properties"} className={active?link:button}>{data.access.canPost?"List property":"Manage listings"}</Link>
+      </div>
+    </section>
+    <section className={card}>
+      <p className="text-xs font-bold uppercase tracking-widest text-teal-700">{active?"Extend access":"Agent plan"}</p>
+      <h2 className="mt-2 text-2xl font-bold">{active?"Add 30 more days":"List without a limit"}</h2>
+      {!active&&<Benefits/>}
+      {data.gateways.length>0?<><p className="mt-4 text-lg font-bold text-teal-800">{data.gateways.map(money).join(" or ")} <span className="text-sm font-normal text-slate-600">for {data.termDays} days</span></p>
+        <p className="mb-4 mt-1 text-sm text-slate-600">One-time payment. No automatic debit.{active?" Your remaining days carry over.":""}</p>
+        <Link className={button} href="/checkout?plan=basic">{active?"Review renewal":"Review plan and pay"}</Link></>:
+        <p className="mt-4 text-sm text-slate-600">Checkout is temporarily unavailable. <Link href="/support" className="underline">Contact support</Link></p>}
+    </section>
+    <section id="payments" className={card+" scroll-mt-5"}>
+      <h2 className="flex items-center gap-2 text-xl font-bold"><ReceiptText size={21}/> Payment history</h2>
+      <p className="mt-1 text-sm text-slate-600">Latest 20 orders. An open order does not confirm a charge.</p>
+      {notice&&<p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900" role="status">{notice}</p>}
+      {!data.orders.length&&<p className="mt-5 text-sm text-slate-600">No payment orders yet.</p>}
+      <ul className="mt-3 divide-y divide-slate-100">{data.orders.map(row=>
+        <li key={row.reference} className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="min-w-0"><p className="font-semibold">{money(row)} · {row.provider==="stripe"?"Stripe":"Razorpay"}</p>
+            <p className="mt-1 text-xs text-slate-600">{date(row.creditedAt||row.createdAt)}</p>
+            <p className="mt-1 text-xs text-slate-500">Order ending {row.reference.slice(-10)}</p></div>
+          {row.status==="credited"?<span className="rounded-full bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">Credited</span>:
+            <button className={link} disabled={!!busy} onClick={()=>check(row)}>{busy===row.reference?"Checking…":"Check payment"}</button>}
+        </li>)}</ul>
+      <Link className="text-sm font-bold text-teal-800 underline" href="/support">Get payment help</Link>
+    </section>
+    {active&&<section className={card}><h2 className="font-bold">Ending your plan</h2><p className="my-2 text-sm text-slate-600">Your plan ends automatically on {date(data.subscription.endDate)}. No cancellation is needed to stop future charges.</p>
+      {!cancel?<button className="min-h-11 text-sm font-semibold text-red-800" onClick={()=>setCancel(true)}>End access early</button>:
+        <div className="mt-3 rounded-xl bg-red-50 p-4 text-sm text-red-950"><p>End agent access immediately? You will lose remaining days and dashboard access. Your listings stay in your account. This action does not issue a refund.</p>
+          <div className="mt-4 flex flex-wrap gap-2"><button disabled={!!busy} className={link} onClick={()=>setCancel(false)}>Keep plan</button>
+          <button disabled={!!busy} className="rounded-xl bg-red-800 px-4 py-3 font-bold text-white" onClick={end}>End access now</button></div></div>}
+    </section>}
+  </>;
 }
 
-/* ================= COMPONENTS ================= */
-
-// function Feature({ text }) {
-//   return (
-//     <div className="flex gap-3">
-//       <div className="h-6 w-6 bg-teal-500 rounded-full flex items-center justify-center">
-//         ✓
-//       </div>
-//       <p className="text-slate-300">{text}</p>
-//     </div>
-//   );
-// }
-
-function Detail({ label, value }) {
-  return (
-    <div className="flex justify-between bg-white/5 rounded-lg p-3">
-      <span className="text-slate-400">{label}</span>
-      <span>{value}</span>
-    </div>
-  );
-}
-
-function Feature({ text }) {
-  return (
-    <div className="flex gap-3 items-center">
-      <div className="h-5 w-5 bg-teal-500 rounded-full flex items-center justify-center text-xs">
-        ✓
-      </div>
-      <p className="text-slate-300">{text}</p>
-    </div>
-  );
+export default function Subscribe(){
+  return <Shell title="Plan & payments"><Account>{data=><Plan data={data}/>}</Account></Shell>;
 }

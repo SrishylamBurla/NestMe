@@ -14,6 +14,8 @@ const subscriptionSchema = new mongoose.Schema(
       required: true,
     },
 
+    currency: { type: String, enum: ["INR","USD"] },
+    provider: { type: String, enum: ["razorpay","stripe"] },
     price: {
       type: Number,
       required: true,

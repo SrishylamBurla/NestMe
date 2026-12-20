@@ -14,7 +14,7 @@ export const POST=protectedRoute(async(req,ctx,user)=>{
  const expected=createHmac("sha256",process.env.RAZORPAY_KEY_SECRET).update(order.externalId+"|"+paymentId).digest("hex");
  if(!safeEqual(expected,signature))return json({success:false,message:"Payment signature invalid"},400);
  const payment=await client.payments.fetch(paymentId);
- if(!validRazorpayPayment(order,payment,user._id))return json({success:false,message:"Payment is not captured or does not match your order. Please retry verification."},409);
+ if(payment?.id!==paymentId||!validRazorpayPayment(order,payment,user._id))return json({success:false,message:"Payment is not captured or does not match your order. Please retry verification."},409);
  const {agent,alreadyCredited}=await activateSubscription(user._id,order._id,paymentId);
  return json({success:true,agentProfileId:agent._id,alreadyCredited});
 },["user","agent"]);
