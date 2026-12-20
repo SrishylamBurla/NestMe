@@ -1,4 +1,5 @@
 import { extendTerm } from "@/lib/billing";
+import { publishEvent } from "@/lib/notificationEvents";
 import Notification from "@/models/Notification";
 import mongoose from "mongoose";
 import AgentProfile from "@/models/AgentProfile";
@@ -12,7 +13,7 @@ import { ApiError } from "@/lib/apiProtection";
 // This function is internal to payment verification, which obtains trusted provider results.
 // A transaction serializes credit, renewal, cancellation, and listing creation on the owner document.
 export async function activateSubscription(userId,orderId,externalPaymentId){
- const session=await mongoose.startSession();let result;
+ const session=await mongoose.startSession();let result,notice;
  try{
   await session.withTransaction(async()=>{
    const user=await User.findOneAndUpdate({_id:userId,role:{$ne:"admin"},accountStatus:{$nin:["suspended","deleted"]}},{$inc:{securityRevision:1}},{returnDocument: "after",session});
@@ -35,11 +36,13 @@ export async function activateSubscription(userId,orderId,externalPaymentId){
    await Property.updateMany({owner:userId,agent:null},{$set:{agent:agent._id}},{session});
    order.status="credited";order.paymentKey=paymentKey;order.creditedAt=now;order.subscriptionId=subscription._id;order.agentProfileId=agent._id;
    await order.save({session});
-   await Notification.create([{user:userId,title:current?"Agent plan renewed":"Agent plan activated",
+   notice={user:userId,title:current?"Agent plan renewed":"Agent plan activated",
      message:"Your unlimited listing access runs until "+end.toLocaleDateString("en-IN",{timeZone:"Asia/Kolkata"})+".",
-     type:"system",entityId:subscription._id,link:"/subscribe",alertKey:"billing:"+order._id}],{session});
+     type:"system",entityId:subscription._id,link:"/subscribe",alertKey:"billing:"+order._id};
+   await Notification.create([notice],{session});
    result={agent,subscriptionId:subscription._id,alreadyCredited:false};
   });
+  if(!result.alreadyCredited)publishEvent(notice);
   return result;
  }finally{await session.endSession();}
 }

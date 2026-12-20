@@ -2,7 +2,7 @@
 // trigger. Do not cover forms, detail-page contact bars, or admin workspaces.
 const generalRoutes = new Set([
   "/", "/rental-finder", "/explore", "/locality-insights", "/compare",
-  "/saved", "/saved-searches", "/shortlists", "/site-visits",
+  "/notifications", "/saved", "/saved-searches", "/shortlists", "/site-visits",
   "/me", "/my-properties", "/my-leads", "/my-enquiries",
 ]);
 const agentSections = new Set(["dashboard", "properties", "leads", "enquiries", "appointments"]);
@@ -57,7 +57,7 @@ export function mobileNavItems(user) {
 export function activeMobileNavKey(pathname, user) {
   const workspace = agentWorkspace(user);
   if (["/", "/explore", "/locality-insights", "/rental-finder"].includes(pathname)) return "home";
-  if (["/me", "/saved", "/saved-searches", "/shortlists", "/site-visits", "/compare", "/my-enquiries"].includes(pathname)) return "account";
+  if (["/me", "/notifications", "/saved", "/saved-searches", "/shortlists", "/site-visits", "/compare", "/my-enquiries"].includes(pathname)) return "account";
   if (pathname === "/my-properties") return workspace ? "dashboard" : "listings";
   if (pathname === "/my-leads") return "leads";
   if (workspace && [workspace + "/leads", workspace + "/enquiries"].includes(pathname)) return "leads";
@@ -85,6 +85,7 @@ export function accountDestinations(user) {
     roleLinks,
     [
       ["person", "My profile", "/me"],
+      ["notifications", "Notifications", "/notifications"],
       ["favorite", "Saved properties", "/saved"],
       ["mail", "My enquiries", "/my-enquiries"],
       ["event_available", "Site visits", "/site-visits"],

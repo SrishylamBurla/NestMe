@@ -2,12 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import NotificationInbox from "./NotificationInbox";
 import AccountMenu from "./AccountMenu";
 import { hasMobileNavigation } from "@/lib/mobileNavigation";
-import { useGetNotificationsQuery, useMarkReadMutation } from "@/store/services/notificationApi";
+import { useUnreadNotificationsQuery } from "@/store/services/notificationApi";
 import { useGetSavedPropertiesQuery } from "@/store/services/savedApi";
 import styles from "./Header.module.css";
 
@@ -17,30 +18,20 @@ function Icon({ name }) {
 function Count({ value }) {
   return value > 0 ? <span className={styles.count} aria-hidden="true">{value > 99 ? "99+" : value}</span> : null;
 }
-const notificationIcons = {
-  "property-approved": "check_circle",
-  "property-rejected": "cancel",
-  "lead-received": "mail",
-  "property-created": "hourglass_top",
-};
 function closeDialog(ref) { ref.current?.close(); }
 
 export default function Header() {
-  const router = useRouter();
+
   const { user, isLoading } = useAuth();
   const pathname = usePathname();
   const mobileAccount = hasMobileNavigation(pathname, user);
-  const { data: notifications, isFetching, isError, refetch } = useGetNotificationsQuery(undefined, {
-    skip: !user,
-    pollingInterval: 60000,
-    refetchOnMountOrArgChange: true,
+  const [open, setOpen] = useState(false);
+  const { currentData } = useUnreadNotificationsQuery(user?._id, {
+    skip: !user?._id, pollingInterval: 30000, refetchOnMountOrArgChange: true,
   });
-  const { data: saved } = useGetSavedPropertiesQuery(undefined, { skip: !user });
-  const [markRead] = useMarkReadMutation();
+  const unreadCount = currentData?.count || 0;
   const notificationsDialog = useRef(null);
-  const [markingAll, setMarkingAll] = useState(false);
-  const [notificationError, setNotificationError] = useState("");
-  const unreadCount = Array.isArray(notifications) ? notifications.filter(n => !n.isRead).length : 0;
+  const { data: saved } = useGetSavedPropertiesQuery(undefined, { skip: !user });
   const savedCount = saved?.saved?.length || 0;
 
   // Maintain the existing mobile WebView identity bridge.
@@ -50,41 +41,9 @@ export default function Header() {
     }
   }, [user]);
 
-  const groups = useMemo(() => {
-    const result = { Today: [], Yesterday: [], Earlier: [] };
-    const today = new Date(), yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-    if (Array.isArray(notifications)) for (const n of notifications) {
-      const date = new Date(n.createdAt).toDateString();
-      result[date === today.toDateString() ? "Today" : date === yesterday.toDateString() ? "Yesterday" : "Earlier"].push(n);
-    }
-    return result;
-  }, [notifications]);
-
   function openNotifications() {
-    setNotificationError("");
+    setOpen(true);
     notificationsDialog.current?.showModal();
-    refetch();
-  }
-  async function markAll() {
-    if (markingAll || !Array.isArray(notifications)) return;
-    setMarkingAll(true);
-    setNotificationError("");
-    try { for (const n of notifications.filter(item => !item.isRead)) await markRead(n._id).unwrap(); }
-    catch { setNotificationError("Some notifications could not be marked as read. Please try again."); }
-    finally { setMarkingAll(false); }
-  }
-  async function openNotification(n) {
-    setNotificationError("");
-    if (!n.isRead) {
-      try { await markRead(n._id).unwrap(); }
-      catch { setNotificationError("Unable to mark this notification as read. Please try again."); return; }
-    }
-    // Notification links are internal app destinations.
-    if (typeof n.link === "string" && n.link.startsWith("/") && !n.link.startsWith("//") && !n.link.includes("\\")) {
-      closeDialog(notificationsDialog);
-      router.push(n.link);
-    }
   }
 
   return <>
@@ -110,15 +69,11 @@ export default function Header() {
       </div>
     </header>
     {user && <>
-      <dialog ref={notificationsDialog} className={styles.drawer} aria-labelledby="nm-notifications-title">
+      <dialog onClose={()=>setOpen(false)} ref={notificationsDialog} className={styles.drawer} aria-labelledby="nm-notifications-title">
         <div className={styles.drawerHeader}><h2 id="nm-notifications-title">Notifications</h2><button type="button" className={styles.close} onClick={()=>closeDialog(notificationsDialog)} aria-label="Close notifications"><Icon name="close"/></button></div>
-        {unreadCount > 0 && <div className={styles.notificationToolbar}><span>{unreadCount} unread</span><button type="button" disabled={markingAll} onClick={markAll}>{markingAll?"Updating…":"Mark all read"}</button></div>}
+        <Link className="px-5 py-3 text-sm font-semibold text-teal-800 underline" href="/notifications" onClick={()=>closeDialog(notificationsDialog)}>View all notifications →</Link>
         <div className={styles.drawerBody}>
-          {notificationError && <p role="alert" className={styles.error}>{notificationError}</p>}
-          {isError && <div className={styles.drawerEmpty}><Icon name="cloud_off"/><p>Notifications could not be loaded.</p><button type="button" onClick={refetch}>Try again</button></div>}
-          {!isError && !notifications && isFetching && <div role="status" className={styles.drawerEmpty}>Loading notifications…</div>}
-          {!isError && Array.isArray(notifications) && !notifications.length && <div className={styles.drawerEmpty}><Icon name="notifications_off"/><p>No notifications yet</p><small>Updates about listings and enquiries will appear here.</small></div>}
-          {Object.entries(groups).map(([group,items])=>items.length>0 && <section key={group} className={styles.notificationGroup}><h3>{group}</h3>{items.map(n=><button type="button" key={n._id} onClick={()=>openNotification(n)} className={`${styles.notificationItem} ${!n.isRead?styles.unread:""}`}><span className={styles.notificationIcon}><Icon name={notificationIcons[n.type] || "notifications"}/></span><span className={styles.notificationCopy}><strong>{n.title}</strong><span>{n.message}</span><small>{new Date(n.createdAt).toLocaleString("en-IN")}</small></span>{!n.isRead&&<span className={styles.unreadDot} aria-label="Unread"/>}</button>)}</section>)}
+          {open && <NotificationInbox key={user._id} userId={user._id} compact onNavigate={()=>closeDialog(notificationsDialog)} />}
         </div>
       </dialog>
     </>}

@@ -45,27 +45,15 @@ export function SocketProvider({ children }) {
 
     socketRef.current = socket;
 
+    const refresh = () => dispatch(notificationApi.util.invalidateTags(["Notification"]));
     socket.on("connect", () => {
-      // console.log("🟢 Socket Connected");
-
       socket.emit("join", user._id);
+      refresh();
     });
-
+    socket.on("notifications:changed", refresh);
     socket.on("notification", (notification) => {
-      // Update RTK Query cache instantly
-      dispatch(
-        notificationApi.util.updateQueryData(
-          "getNotifications",
-          undefined,
-          (draft) => {
-            draft.unshift(notification);
-          },
-        ),
-      );
-
-      toast.success(notification.title, {
-        duration: 4000,
-      });
+      refresh();
+      if (notification?.title) toast.success(notification.title, { duration: 4000 });
     });
 
     socket.on("disconnect", () => {

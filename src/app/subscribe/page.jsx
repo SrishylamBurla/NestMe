@@ -11,6 +11,7 @@ function Plan({data}){
   const [cancel,setCancel]=useState(false);
   const active=data.isActive;
   const count=data.access.count;
+  const endingSoon=active && data.daysRemaining<=7;
   async function check(order){
     setBusy(order.reference);setNotice("");
     try{
@@ -33,9 +34,13 @@ function Plan({data}){
         <div className="flex items-center gap-3"><div className="rounded-xl bg-teal-50 p-3 text-teal-800"><Building2/></div>
           <div><p className="text-xs font-semibold uppercase tracking-widest text-slate-500">Current plan</p>
             <h2 className="text-2xl font-bold">{active?"NestMe Agent":"Free"}</h2></div></div>
-        <span className="rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-800">{active?data.daysRemaining+" days left":count?"Free listing used":"1 listing available"}</span>
+        <span className="rounded-full bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-800">{active?(data.daysRemaining===1?"Last 24 hours":data.daysRemaining+" days left"):count?"Free listing used":"1 listing available"}</span>
       </div>
-      <p className="mt-5 text-sm leading-6 text-slate-600">{active?"Unlimited listings until "+date(data.subscription.endDate)+".":data.status==="expired"?"Your agent plan has expired. Your listings are still yours.":data.status==="cancelled"?"Agent access has ended. Your listings are still yours.":"Your account includes one property listing."}</p>
+      {!endingSoon && <p className="mt-5 text-sm leading-6 text-slate-600">{active?"Unlimited listings until "+date(data.subscription.endDate)+".":data.status==="expired"?"Your agent plan has expired. Your listings are still yours.":data.status==="cancelled"?"Agent access has ended. Your listings are still yours.":"Your account includes one property listing."}</p>}
+      {endingSoon && <aside className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-slate-800">
+        <strong className="block">Your plan ends on {date(data.subscription.endDate)}</strong>
+        Renew early to keep your remaining days. Your listings stay saved if the plan expires.
+      </aside>}
       <p className="mt-2 font-semibold">{count} {count===1?"property":"properties"} listed{active?" · Unlimited allowance":count?" · Upgrade to post more":""}</p>
       <div className="mt-5 flex flex-wrap gap-3">
         {active&&<Link className={button} href={`/agents/${data.agentProfileId}/dashboard`}>Agent dashboard <ArrowUpRight size={16}/></Link>}

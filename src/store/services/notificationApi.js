@@ -2,6 +2,23 @@ import { api } from "../api";
 
 export const notificationApi = api.injectEndpoints({
   endpoints: (builder) => ({
+    unreadNotifications: builder.query({
+      query: () => "/notifications/unread-count",
+      providesTags: ["Notification"],
+      keepUnusedDataFor: 0,
+    }),
+    notificationHistory: builder.query({
+      // userId isolates cache entries. The server derives ownership from the session.
+      query: ({ page, filter, limit }) => ({
+        url: "/notifications", params: { view: "centre", page, filter, limit },
+      }),
+      providesTags: ["Notification"],
+      keepUnusedDataFor: 0,
+    }),
+    markAllNotifications: builder.mutation({
+      query: () => ({ url: "/notifications/read-all", method: "PUT" }),
+      invalidatesTags: ["Notification"],
+    }),
     getNotifications: builder.query({
       
       query: () => "/notifications",
@@ -46,6 +63,7 @@ export const notificationApi = api.injectEndpoints({
 });
 
 export const {
+  useUnreadNotificationsQuery, useNotificationHistoryQuery, useMarkAllNotificationsMutation,
   useGetNotificationsQuery,
   useMarkReadMutation,
   useSavePushTokenMutation,

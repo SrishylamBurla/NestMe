@@ -7,6 +7,7 @@ import { useState } from "react";
 import {
   ChevronLeft,
   Menu,
+  Bell,
   X,
   LayoutDashboard,
   Users,
@@ -52,6 +53,9 @@ export default function AdminLayout({ children }) {
       link: "/admin/subscriptions",
       label: "Subscriptions",
       icon: BadgeDollarSign,
+    },
+    {
+      link: "/admin/notifications", label: "Notifications", icon: Bell,
     },
     {
       link: "/admin/pending-properties",

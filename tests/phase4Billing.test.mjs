@@ -69,11 +69,11 @@ test("Stripe recovery requires a paid session and an undisputed unrefunded charg
 test("transaction handler protects a renewal from replay and records the actual USD amount",async()=>{
  const code=readFileSync(new URL("../src/lib/activateSubscription.js",import.meta.url),"utf8").replace(/^import .*$/gm,"").replace("export async function","async function");
  const row={...order,provider:"stripe",externalId:"cs_test_x",_id:"stripe:cs_test_x",amount:1200,currency:"usd",save:async()=>{}};
- const created=[],notifications=[],properties=[],users=[];
+ const created=[],notifications=[],properties=[],users=[],events=[];
  const endDate=new Date(Date.now()+10*86400000);
  const session={withTransaction:async fn=>fn(),endSession:async()=>{}};
  const query=value=>({session:async()=>value});
- const deps={mongoose:{startSession:async()=>session},extendTerm,BASIC_PLAN,ACTIVE_ACCOUNT,activeSubscriptionQuery,ApiError,
+ const deps={publishEvent:note=>events.push(note),mongoose:{startSession:async()=>session},extendTerm,BASIC_PLAN,ACTIVE_ACCOUNT,activeSubscriptionQuery,ApiError,
   User:{findOneAndUpdate:async()=>({_id:user,role:"agent"}),updateOne:async(...args)=>users.push(args)},
   PaymentOrder:{findOne:()=>query(row),exists:()=>query(false)},
   AgentProfile:{findOneAndUpdate:async()=>({_id:"profile"})},
@@ -85,7 +85,7 @@ test("transaction handler protects a renewal from replay and records the actual 
  await assert.rejects(activate(user,row._id,"pi_other"),{status:409});
  assert.equal(created.length,1);assert.equal(created[0].currency,"USD");assert.equal(created[0].price,12);
  assert.equal(+created[0].endDate,+endDate+30*86400000);
- assert.equal(notifications.length,1);assert.equal(properties.length,1);
+ assert.deepEqual(events,notifications);assert.equal(notifications.length,1);assert.equal(properties.length,1);
  assert.deepEqual(properties[0][0],{owner:user,agent:null});
  assert.equal(users[0][1].$set.role,"agent");
 });

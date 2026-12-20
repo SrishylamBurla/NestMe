@@ -2,7 +2,7 @@
 // Never redirect to arbitrary user-provided URLs.
 export function listingDestination(search = "") {
   const next = new URLSearchParams(search).get("next");
-  return next === "/add-property" || next === "/subscribe" ? next : "/";
+  return next === "/add-property" || next === "/subscribe" || next === "/notifications" ? next : "/";
 }
 
 export function authIntentHref(path, search = "") {

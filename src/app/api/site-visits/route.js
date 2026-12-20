@@ -3,7 +3,7 @@ import Property from "@/models/Property";
 import AgentProfile from "@/models/AgentProfile";
 import {authenticated,response,jsonBody} from "@/lib/savedSearchApi";
 import {propertyIds,visitSlot,publicListings} from "@/lib/discoveryRules";
-import {visitList,notifyVisit} from "@/lib/siteVisitApi";
+import {visitList,saveVisitEvent} from "@/lib/siteVisitApi";
 import {SearchInputError} from "@/lib/savedSearchCriteria";
 export const dynamic="force-dynamic";
 export const GET=authenticated(async(req,ctx,user)=>response({userId:String(user._id),visits:await visitList(user)}));
@@ -16,6 +16,13 @@ export const POST=authenticated(async(req,ctx,user)=>{
  const agent=property.agent?await AgentProfile.findById(property.agent).select("user").lean():null;
  const host=agent?.user||property.owner;
  if(!host||String(host)===String(user._id)||String(property.owner)===String(user._id))return response({message:"You cannot request a visit to your own listing"},400);
- try{const visit=await SiteVisit.create({property:id,buyer:user._id,host,startsAt,phone:body.phone.trim(),note:body.note||""});await notifyVisit(visit,host,"New site visit request");return response({visit},201)}
+ try {
+   const visit = await saveVisitEvent(async session => {
+     const [created] = await SiteVisit.create([{property:id,buyer:user._id,host,startsAt,
+       phone:body.phone.trim(),note:body.note||""}], {session});
+     return created;
+   }, host, "New site visit request");
+   return response({visit},201);
+ }
  catch(e){if(e.code===11000)return response({message:"A visit already exists for this slot"},409);throw e}
 });

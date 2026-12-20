@@ -1,10 +1,22 @@
 import Notification from "@/models/Notification";
 import SiteVisit from "@/models/SiteVisit";
 import "@/models/Property";
-export async function notifyVisit(visit,recipient,title){
- try{await Notification.updateOne({user:recipient,alertKey:`visit:${visit._id}:${visit.revision}`},{$setOnInsert:{user:recipient,alertKey:`visit:${visit._id}:${visit.revision}`,title,message:`${new Date(visit.startsAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST · ${visit.status}`,type:"system",link:"/site-visits",entityId:visit._id}},{upsert:true})}
- catch(e){console.error("VISIT NOTIFICATION",e);}
+import mongoose from "mongoose";
+import { visitEvent, publishEvent } from "@/lib/notificationEvents";
+
+export async function saveVisitEvent(write, recipient, title) {
+ const result = await mongoose.connection.transaction(async session => {
+   const visit = await write(session);
+   if (!visit) return null;
+   const note = visitEvent(visit, recipient, title);
+   await Notification.create([note], {session});
+   return {visit, note};
+ });
+ if (!result) return null;
+ publishEvent(result.note);
+ return result.visit;
 }
+
 export async function visitList(user){
  return SiteVisit.find({$or:[{buyer:user._id},{host:user._id}]}).sort({startsAt:-1}).limit(100).populate("property","title city address listingStatus").lean();
 }

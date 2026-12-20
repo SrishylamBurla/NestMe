@@ -2,7 +2,7 @@ import SiteVisit from "@/models/SiteVisit";
 import Property from "@/models/Property";
 import {authenticated,response,jsonBody} from "@/lib/savedSearchApi";
 import {propertyIds,visitSlot,visitTransition,publicListings} from "@/lib/discoveryRules";
-import {notifyVisit} from "@/lib/siteVisitApi";
+import {saveVisitEvent} from "@/lib/siteVisitApi";
 export const dynamic="force-dynamic";
 export const PATCH=authenticated(async(req,ctx,user)=>{
  const {id}=await ctx.params,body=await jsonBody(req);
@@ -15,9 +15,12 @@ export const PATCH=authenticated(async(req,ctx,user)=>{
  if(body.action==="reschedule")set.startsAt=visitSlot(body.startsAt);
  if(["confirm","reschedule"].includes(body.action)&&!await Property.exists({_id:old.property,...publicListings}))return response({message:"Property is no longer available"},409);
  try{
- const visit=await SiteVisit.findOneAndUpdate({...filter,revision:old.revision},{$set:set,$inc:{revision:1},$unset:{reminderRevision:1}},{new:true,runValidators:true});
+ const visit = await saveVisitEvent(session => SiteVisit.findOneAndUpdate(
+   {...filter,revision:old.revision},
+   {$set:set,$inc:{revision:1},$unset:{reminderRevision:1}},
+   {returnDocument:"after",runValidators:true,session}
+ ), side==="buyer"?old.host:old.buyer, "Site visit "+(body.action==="reschedule"?"rescheduled":status));
  if(!visit)return response({message:"Visit changed. Refresh and try again"},409);
- await notifyVisit(visit,side==="buyer"?old.host:old.buyer,`Site visit ${body.action==="reschedule"?"rescheduled":status}`);
  return response({visit});
  }catch(e){if(e.code===11000)return response({message:"This slot is already booked or requested"},409);throw e}
 });

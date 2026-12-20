@@ -37,11 +37,13 @@ const subscriptionSchema = new mongoose.Schema(
       default: "active",
     },
 
+    nextReminderAt: { type: Date, default: null },
     paymentId: String, // Razorpay / Stripe ID
   },
   { timestamps: true }
 );
 
 subscriptionSchema.index({user:1,status:1,endDate:-1});
+subscriptionSchema.index({status:1,endDate:1,_id:1});
 export default mongoose.models.Subscription ||
   mongoose.model("Subscription", subscriptionSchema);
