@@ -1,12 +1,11 @@
 "use client";
+import { readAuthResponse } from "@/lib/readAuthResponse";
 
 import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useDispatch } from "react-redux";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth, initAuth } from "@/lib/firebase";
-import { authApi } from "@/store/services/authApi";
 import { authIntentHref, listingDestination } from "@/lib/listingNavigation";
 import AuthLayout from "@/components/AuthLayout";
 
@@ -18,14 +17,13 @@ async function post(path, body) {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), cache: "no-store",
   });
-  const data = await response.json();
+  const data = await readAuthResponse(response);
   if (!response.ok) throw new Error(data.message || "Please try again.");
   return data;
 }
 
 export default function RegisterPage() {
   const router = useRouter();
-  const dispatch = useDispatch();
   const lock = useRef(false);
   const [busy, setBusy] = useState("");
   const [email, setEmail] = useState("");
@@ -63,8 +61,8 @@ export default function RegisterPage() {
       }
       if (!result.id) throw new Error("Please sign in to continue.");
       window.ReactNativeWebView?.postMessage(JSON.stringify({type:"USER_DATA",userId:result.id}));
-      dispatch(authApi.util.resetApiState());
-      router.replace(listingDestination(window.location.search));
+      // Start a fresh app session so cached guest data cannot survive registration.
+      window.location.replace(listingDestination(window.location.search));
     } catch (err) {
       if (err.code !== "auth/popup-closed-by-user") {
         setError(err.code || err instanceof TypeError ? "Could not connect. Please try again." : err.message);
