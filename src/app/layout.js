@@ -2,11 +2,7 @@ import "./inter.css";
 import "./globals.css";
 import "./material-symbols.css";
 import { Providers } from "./Providers";
-import { Toaster } from "react-hot-toast";
 
-import AuthProvider from "@/components/AuthProvider";
-import BottomNav from "@/components/BottomNav";
-import { SocketProvider } from "@/context/SocketProvider";
 
 
 
@@ -37,40 +33,7 @@ export default function RootLayout({ children }) {
       <body
         className="bg-slate-50 text-slate-900"
       >
-        <Providers>
-          <SocketProvider>
-            <AuthProvider>
-              {children}
-              <BottomNav />
-            </AuthProvider>
-
-            <Toaster
-              position="top-right"
-              reverseOrder={false}
-              gutter={8}
-              toastOptions={{
-                duration: 4000,
-                style: {
-                  borderRadius: "16px",
-                  padding: "14px 18px",
-                  fontWeight: "500",
-                },
-                success: {
-                  iconTheme: {
-                    primary: "#16a34a",
-                    secondary: "#fff",
-                  },
-                },
-                error: {
-                  iconTheme: {
-                    primary: "#dc2626",
-                    secondary: "#fff",
-                  },
-                },
-              }}
-            />
-          </SocketProvider>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

@@ -1,7 +1,9 @@
-import { configureStore } from "@reduxjs/toolkit";
-import { api } from "./api";
+"use client";
 
-export const store = configureStore({
+import { configureStore } from "@reduxjs/toolkit";
+import { api } from "./api.js";
+
+export const makeStore = () => configureStore({
   reducer: {
     [api.reducerPath]: api.reducer,
     

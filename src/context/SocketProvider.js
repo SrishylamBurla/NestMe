@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import toast from "react-hot-toast";
-import { useDispatch } from "react-redux";
+import { useDispatch } from "@/store/context";
 
 import { useGetMeQuery } from "../store/services/authApi";
 import { notificationApi } from "../store/services/notificationApi";

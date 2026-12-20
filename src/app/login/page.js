@@ -1,4 +1,5 @@
 "use client";
+import { readAuthResponse } from "@/lib/readAuthResponse";
 export const dynamic = "force-dynamic";
 import { useLoginMutation } from "@/store/services/authApi";
 import { useRouter } from "next/navigation";
@@ -6,7 +7,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import AuthLayout from "@/components/AuthLayout";
 import Input from "@/components/Input";
 import Button from "@/components/Button";
-import { useDispatch } from "react-redux";
+import { useDispatch } from "@/store/context";
 import { authApi } from "@/store/services/authApi";
 import { signInWithRedirect } from "firebase/auth";
 import { initAuth } from "@/lib/firebase";
@@ -156,13 +157,14 @@ export default function LoginPage() {
         body: JSON.stringify({ idToken: await result.user.getIdToken() }),
       });
 
-      const data = await res.json();
+      const data = await readAuthResponse(res);
 
       if(data.code==="ADMIN_TOTP"){setChallenge(data.challenge);return;}
-      if (!res.ok) throw new Error(data.message);
+      if (!res.ok) throw new Error(data.message || "Sign-in failed. Please retry.");
 
 
 
+      if(!data.success || !data.id) throw new Error("Sign-in was not confirmed. Please retry.");
       dispatch(authApi.util.resetApiState()); // 🔥 IMPORTANT
       finishLogin();
     } catch (err) {
@@ -187,8 +189,7 @@ export default function LoginPage() {
         return;
       }
 
-      await initAuth();
-
+      setNotice("");
       const provider = new GoogleAuthProvider();
 
       const result = await signInWithPopup(auth, provider);
@@ -196,18 +197,19 @@ export default function LoginPage() {
       const user = result.user;
 
       const res=await fetch("/api/auth/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await user.getIdToken()})});
+      const data=await readAuthResponse(res);
       if(!res.ok){
-        const data=await res.json();
         if(data.code==="ADMIN_TOTP"){setNotice("");setChallenge(data.challenge);return;}
-        throw new Error(data.message);
+        throw new Error(data.message || "Sign-in failed. Please retry.");
       }
+      if(!data.success || !data.id) throw new Error("Sign-in was not confirmed. Please retry.");
       dispatch(authApi.util.resetApiState());
       finishLogin();
 
     } catch (err) {
-      if (err.code === "auth/popup-closed-by-user") return;
+      if (err.code === "auth/popup-closed-by-user") return setNotice("The Google window closed before sign-in finished. Please try again.");
 
-      setNotice(err.code ? "Google sign-in could not be completed." : err.message);
+      setNotice(err.code || err instanceof TypeError ? "Google sign-in could not be completed. Please try again." : err.message);
     }
   };
   
@@ -245,11 +247,11 @@ export default function LoginPage() {
     setNotice("");
     try{
       const r=await fetch("/api/auth/admin-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge,code})});
-      const result=await r.json();
+      const result=await readAuthResponse(r);
       if(!r.ok||!result.success){setNotice(result.message||"Verification failed.");return;}
       dispatch(authApi.util.resetApiState());
       finishLogin();
-    }catch{setNotice("Unable to verify. Please try again.");}
+    }catch(err){setNotice(err instanceof TypeError ? "Unable to verify. Please try again." : err.message);}
     finally{setCheckingCode(false);}
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch } from "@/store/context";
 import toast from "react-hot-toast";
 import { authApi, useLogoutMutation } from "@/store/services/authApi";
 import { completeSignOut } from "@/lib/signOutFlow";
