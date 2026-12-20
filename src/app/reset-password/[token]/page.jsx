@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import AuthLayout from "@/components/AuthLayout";
 import Input from "@/components/Input";
@@ -8,7 +8,7 @@ import Button from "@/components/Button";
 
 export default function ResetPasswordPage() {
   const { token } = useParams();
-  const router = useRouter();
+
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -54,7 +54,7 @@ export default function ResetPasswordPage() {
       setMessage("Password updated successfully.");
 
       setTimeout(() => {
-        router.push("/login");
+        window.location.replace("/login");
       }, 1500);
     } catch (err) {
       setError("Unable to reset password. Please try again.");
@@ -65,7 +65,7 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthLayout title="Reset Password">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4 px-6 pb-6">
 
         <Input
           label="New Password"
@@ -84,18 +84,18 @@ export default function ResetPasswordPage() {
         />
 
         {error && (
-          <p className="text-center text-sm text-red-500">
+          <p className="text-center text-sm text-red-200">
             {error}
           </p>
         )}
 
         {message && (
-          <p className="text-center text-sm text-green-600">
+          <p className="text-center text-sm text-teal-200">
             {message}
           </p>
         )}
 
-        <Button disabled={loading}>
+        <Button disabled={loading || !!message}>
           {loading ? "Updating..." : "Update Password"}
         </Button>
 

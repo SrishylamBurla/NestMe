@@ -1,3 +1,4 @@
+import { escapeHtml, emailPropertyImage } from "./emailSecurity.js";
 import { emailLinkToken } from "./emailLinks.js";
 export const leadEmailTemplate = ({
   property,
@@ -11,6 +12,7 @@ export const leadEmailTemplate = ({
 
   const propertyLink = `${process.env.CLIENT_URL}/properties/${property._id}`;
   
+  const image = emailPropertyImage(property.images?.[0]?.url);
   return `
   <div style="margin:0; padding:0; background:#f3f4f6; font-family:Arial, sans-serif;">
     
@@ -49,11 +51,11 @@ export const leadEmailTemplate = ({
 
             <!-- PROPERTY IMAGE -->
             ${
-              property.images?.[0]?.url
+              image
   ? `
               <tr>
                 <td>
-                  <img src="${property.images[0]?.url}" 
+                  <img src="${escapeHtml(image)}" 
                        width="100%" 
                        style="display:block; object-fit:cover; height:260px;" />
                 </td>
@@ -66,15 +68,15 @@ export const leadEmailTemplate = ({
               <td style="padding:30px;">
                 
                 <h3 style="margin:0 0 10px; color:#111827;">
-                  ${property.title}
+                  ${escapeHtml(property.title)}
                 </h3>
 
                 <p style="margin:0 0 15px; color:#6b7280; font-size:14px;">
-                  ${property.city || ""}
+                  ${escapeHtml(property.city || "")}
                 </p>
 
                 <p style="font-size:20px; font-weight:bold; color:#4f46e5; margin:0 0 20px;">
-                  ₹ ${property.priceLabel}
+                  ₹ ${escapeHtml(property.priceLabel)}
                 </p>
 
                 <img src="${process.env.CLIENT_URL}/api/email/track?email=${encodeURIComponent(lead.user?.email||"")}&amp;token=${emailLinkToken("track",lead.user?.email)}" width="1" height="1" />
@@ -84,23 +86,23 @@ export const leadEmailTemplate = ({
 
                 <h4 style="margin:0 0 10px;">Lead Details</h4>
 
-                <p style="margin:5px 0;"><strong>Name:</strong> ${lead.user?.name}</p>
-                <p style="margin:5px 0;"><strong>Email:</strong> ${lead.user?.email}</p>
+                <p style="margin:5px 0;"><strong>Name:</strong> ${escapeHtml(lead.user?.name)}</p>
+                <p style="margin:5px 0;"><strong>Email:</strong> ${escapeHtml(lead.user?.email)}</p>
 
                 ${
                   lead.phone
-                    ? `<p style="margin:5px 0;"><strong>Phone:</strong> ${lead.phone}</p>`
+                    ? `<p style="margin:5px 0;"><strong>Phone:</strong> ${escapeHtml(lead.phone)}</p>`
                     : ""
                 }
 
                 <div style="margin-top:15px; padding:15px; background:#f9fafb; border-radius:8px; font-size:14px; color:#374151;">
-                  ${lead.message}
+                  ${escapeHtml(lead.message)}
                 </div>
 
                 <!-- BUTTONS -->
                 <div style="margin-top:25px; text-align:center;">
                   
-                  <a href="${dashboardLink}"
+                  <a href="${escapeHtml(dashboardLink)}"
                      style="display:inline-block; padding:12px 24px; 
                             background:#4f46e5; color:#ffffff; 
                             text-decoration:none; border-radius:8px; 
@@ -108,7 +110,7 @@ export const leadEmailTemplate = ({
                     View Lead
                   </a>
 
-                  <a href="${propertyLink}"
+                  <a href="${escapeHtml(propertyLink)}"
                      style="display:inline-block; padding:12px 24px; 
                             background:#111827; color:#ffffff; 
                             text-decoration:none; border-radius:8px; 

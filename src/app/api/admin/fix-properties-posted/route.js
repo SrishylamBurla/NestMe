@@ -1,35 +1,17 @@
-import { getAuthUser } from "@/lib/getAuthUser";
-import { NextResponse } from "next/server";
-import connectDB from "@/lib/db";
+import { protectedRoute, json, rateLimit } from "@/lib/apiProtection";
 import User from "@/models/User";
 import Property from "@/models/Property";
 
-export async function GET(req) {
-  const authUser = await getAuthUser(req);
-  if (!authUser || authUser.role !== "admin") return NextResponse.json({message:"Forbidden"},{status:403});
-  try {
-    await connectDB();
-
-    const users = await User.find();
-
-    for (const user of users) {
-      const count = await Property.countDocuments({
-        owner: user._id,
-      });
-
-      await User.findByIdAndUpdate(user._id, {
-        propertiesPosted: count,
-      });
-    }
-
-    return NextResponse.json({
-      success: true,
-      message: "propertiesPosted updated successfully.",
-    });
-  } catch (err) {
-    return NextResponse.json(
-      { success: false, message: err.message },
-      { status: 500 }
-    );
-  }
+export function GET() {
+  return json({ message: "Use POST for this maintenance operation" }, 405, { Allow: "POST" });
 }
+
+export const POST = protectedRoute(async (_req, _ctx, admin) => {
+  const denied = await rateLimit("admin-property-count-repair", admin._id, 1);
+  if (denied) return denied;
+  for await (const user of User.find().select("_id").lean().cursor()) {
+    const count = await Property.countDocuments({ owner: user._id }).maxTimeMS(8000);
+    await User.updateOne({ _id: user._id }, { $set: { propertiesPosted: count } });
+  }
+  return json({ success: true, message: "propertiesPosted updated successfully." });
+}, ["admin"]);

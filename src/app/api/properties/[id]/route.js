@@ -1,5 +1,5 @@
 import { publicPropertyAccess } from "@/lib/securityRules";
-import { rateLimit } from "@/lib/apiProtection";
+import { ApiError, rateLimit, readMultipart } from "@/lib/apiProtection";
 import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { NextResponse } from "next/server";
 import Property from "@/models/Property";
@@ -13,6 +13,7 @@ import Lead from "@/models/Lead";
 import mongoose from "mongoose";
 import SavedProperty from "@/models/SavedProperty";
 import cloudinary from "@/lib/cloudinary";
+import { validatedFileBuffer } from "@/lib/uploadSecurity";
 import streamifier from "streamifier";
 
 export async function GET(req, context) {
@@ -44,6 +45,8 @@ export async function GET(req, context) {
 }
 
 export async function PUT(req, context) {
+  const newImageIds = [];
+  let committed = false;
   try {
     await connectDB();
 
@@ -64,11 +67,10 @@ export async function PUT(req, context) {
     // ==============================
 
     const denied=await rateLimit("property-edit",user._id,40);if(denied)return denied;
-    if(Number(req.headers.get("content-length")||0)>32*1024*1024)return NextResponse.json({message:"Request too large"},{status:413});
-    const formData = await req.formData();
     const access = user.role === "admin" ? { _id: id } : user.role === "agent" && user.agentProfileId ? { _id: id, $or: [{ agent: user.agentProfileId }, { owner: user._id }] } : { _id: id, owner: user._id };
     const property = await Property.findOne(access);
     if (!property) return NextResponse.json({ message: "Property not found" }, { status: 404 });
+    const formData = await readMultipart(req, 32 * 1024 * 1024);
     const location = normalizeLocation(
       formData.has("lat") ? formData.get("lat") : property.location?.lat,
       formData.has("lng") ? formData.get("lng") : property.location?.lng
@@ -83,10 +85,10 @@ export async function PUT(req, context) {
     const imageFiles = formData.getAll("images");
 
     if (imageFiles.length > 6) return NextResponse.json({message:"Maximum 6 images allowed"}, {status:400});
+    // Validate every file before making any external upload.
+    const buffers = new Map();
     for (const image of imageFiles) {
-      if (typeof image !== "string" && (!["image/jpeg","image/png","image/webp"].includes(image.type) || image.size > 5*1024*1024)) {
-        return NextResponse.json({message:"Use images smaller than 5 MB"}, {status:400});
-      }
+      if (typeof image !== "string") buffers.set(image, await validatedFileBuffer(image));
     }
     let uploadedImages = [];
 
@@ -114,11 +116,7 @@ export async function PUT(req, context) {
       // ✅ NEW FILE
       // ============================
 
-      if (!item?.name) continue;
-
-      const bytes = await item.arrayBuffer();
-
-      const buffer = Buffer.from(bytes);
+      const buffer = buffers.get(item);
 
       const uploadFromBuffer = () =>
         new Promise((resolve, reject) => {
@@ -139,6 +137,7 @@ export async function PUT(req, context) {
         });
 
       const result = await uploadFromBuffer();
+      newImageIds.push(result.public_id);
 
       uploadedImages.push({
         url: result.secure_url,
@@ -204,12 +203,15 @@ export async function PUT(req, context) {
     Object.assign(property, body);
 
     await property.save();
+    committed = true;
 
     return NextResponse.json({
       success: true,
       property,
     });
   } catch (error) {
+    if (!committed) await Promise.allSettled(newImageIds.map(id => cloudinary.uploader.destroy(id)));
+    if (error instanceof ApiError) return NextResponse.json({ message: error.message }, { status: error.status });
     if (error instanceof PropertyInputError || error.name === "ValidationError") return NextResponse.json({ message: error.message }, { status: 400 });
     console.error("UPDATE ERROR:", error);
 

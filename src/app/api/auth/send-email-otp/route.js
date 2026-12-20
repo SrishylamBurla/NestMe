@@ -6,10 +6,10 @@ import { readJson,json,rateLimit,clientKey,apiFailure } from "@/lib/apiProtectio
 export async function POST(req){
  try{
   const body=await readJson(req);const email=normalizeEmail(body.email);
-  if(!email)return json({message:"Valid email required"},400);
+  if(!email||/[,;<>]/.test(email))return json({message:"Valid email required"},400);
   const denied=await rateLimit("email-otp-ip",clientKey(req),30)||await rateLimit("email-otp",email,4);if(denied)return denied;
   const user=await User.findOne({email});
-  if(ACTIVE_ACCOUNT(user)){
+  if(ACTIVE_ACCOUNT(user) && user.isVerified === true){
     if(!process.env.JWT_SECRET)throw new Error("JWT secret missing");
     const otp=String(randomInt(100000,1000000));
     user.emailVerificationOTP=createHmac("sha256",process.env.JWT_SECRET).update(email+":"+otp).digest("hex");

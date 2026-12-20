@@ -1,3 +1,4 @@
+import { escapeHtml } from "./emailSecurity.js";
 export const propertyStatusEmailTemplate = ({
   userName,
   property,
@@ -54,30 +55,30 @@ export const propertyStatusEmailTemplate = ({
       </h2>
 
       <p style="color:#374151;">
-        Hi <strong>${userName}</strong>,
+        Hi <strong>${escapeHtml(userName)}</strong>,
       </p>
 
       <p style="color:#374151;">
-        Your property <strong>${property.title}</strong> has been 
-        <strong>${approvalStatus}</strong>.
+        Your property <strong>${escapeHtml(property.title)}</strong> has been 
+        <strong>${escapeHtml(approvalStatus)}</strong>.
       </p>
 
       <!-- PROPERTY SUMMARY -->
       <div style="background:#f9fafb; padding:15px; border-radius:10px; margin:20px 0;">
-        <p style="margin:4px 0;"><strong>Type:</strong> ${property.propertyType}</p>
-        <p style="margin:4px 0;"><strong>Listing:</strong> ${property.listingType}</p>
-        <p style="margin:4px 0;"><strong>City:</strong> ${property.city}</p>
-        <p style="margin:4px 0;"><strong>Price:</strong> ₹${property.priceLabel}</p>
+        <p style="margin:4px 0;"><strong>Type:</strong> ${escapeHtml(property.propertyType)}</p>
+        <p style="margin:4px 0;"><strong>Listing:</strong> ${escapeHtml(property.listingType)}</p>
+        <p style="margin:4px 0;"><strong>City:</strong> ${escapeHtml(property.city)}</p>
+        <p style="margin:4px 0;"><strong>Price:</strong> ₹${escapeHtml(property.priceLabel)}</p>
       </div>
 
       <!-- STATUS MESSAGE -->
       <div style="background:${bgSoft}; padding:15px; border-radius:10px; margin-bottom:20px;">
-        ${subMessage}
+        ${escapeHtml(subMessage)}
       </div>
 
       <!-- CTA BUTTON -->
       <div style="text-align:center; margin-top:20px;">
-        <a href="${ctaLink}"
+        <a href="${escapeHtml(ctaLink)}"
           style="display:inline-block;
                  padding:14px 22px;
                  background:${primaryColor};

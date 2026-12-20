@@ -32,12 +32,29 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   const possibleDuplicates=await db.collection("agentprofiles").aggregate([{$group:{_id:"$user",count:{$sum:1}}},{$match:{count:{$gt:1}}},{$count:"groups"}]).toArray();
   console.log("Duplicate agent-profile groups:",possibleDuplicates[0]?.groups||0);
   const collections=await db.listCollections({}, {nameOnly:true}).toArray();
+  const userIndexes=await db.collection("users").indexes();
+  for (const key of ["email","phone","googleId"]) {
+    const ok=userIndexes.some(i=>i.unique && Object.keys(i.key).length===1 && i.key[key]===1);
+    console.log("Unique "+key+" index:",ok?"present":"MISSING");
+    if(!ok)blocked=true;
+  }
+  const challenges=collections.some(c=>c.name==="registrationchallenges")?await db.collection("registrationchallenges").indexes():[];
+  const ttl=challenges.some(i=>i.key.expiresAt===1&&i.expireAfterSeconds===0);
+  console.log("Registration expiry index:",ttl?"present":"MISSING");
+  if(!ttl)blocked=true;
+  const pending=await db.collection("users").countDocuments({email:{$type:"string"},password:{$type:"string"},isVerified:{$ne:true},googleId:null});
+  console.log("Legacy password accounts requiring email recovery:",pending);
   const orderCollection=collections.some(c=>c.name==="paymentorders");
   if(orderCollection){
     const indexes=await db.collection("paymentorders").indexes();
     const paymentUnique=indexes.some(x=>x.unique&&x.key.paymentKey===1);
     console.log("Unique payment key index:",paymentUnique?"present":"MISSING");if(!paymentUnique)blocked=true;
   }else console.log("PaymentOrder collection not created yet. Build required indexes before accepting payments.");
+  const revokedCollection=collections.some(c=>c.name==="revokedsessions");
+  const revokedIndexes=revokedCollection?await db.collection("revokedsessions").indexes():[];
+  const expiryIndex=revokedIndexes.some(x=>x.key.expiresAt===1&&x.expireAfterSeconds===0);
+  console.log("Revoked-session expiry index:",expiryIndex?"present":"MISSING — run prepare:indexes");
+  if(!expiryIndex)blocked=true;
   console.log("Read-only checks complete; no production records modified.");
  }catch(e){console.error("Database check failed:",e.name);blocked=true;}
  finally{await mongoose.disconnect();}

@@ -1,179 +1,126 @@
 "use client";
 
-import { useRegisterMutation } from "@/store/services/authApi";
+import { useRef, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import Link from "next/link";
 import { useDispatch } from "react-redux";
+import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { auth, initAuth } from "@/lib/firebase";
 import { authApi } from "@/store/services/authApi";
 import { authIntentHref, listingDestination } from "@/lib/listingNavigation";
 import AuthLayout from "@/components/AuthLayout";
-import Input from "@/components/Input";
-import Button from "@/components/Button";
 
-// 🔥 Firebase
-import { auth, initAuth } from "@/lib/firebase";
-import {
-  GoogleAuthProvider,
-  signInWithPopup,
-} from "firebase/auth";
+const field = "mt-1.5 block h-12 w-full min-w-0 rounded-xl border border-white/25 bg-white/10 px-3 text-base text-white outline-none focus:ring-2 focus:ring-teal-300";
+const primary = "w-full min-h-12 rounded-xl bg-teal-700 px-3 font-semibold text-white hover:bg-teal-800 disabled:opacity-60";
+
+async function post(path, body) {
+  const response = await fetch("/api/auth/" + path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body), cache: "no-store",
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Please try again.");
+  return data;
+}
 
 export default function RegisterPage() {
   const router = useRouter();
   const dispatch = useDispatch();
-  const navigated = useRef(false);
-  const finishRegistration = (userId) => {
-    if (navigated.current) return;
-    navigated.current = true;
-    sendToApp(userId);
-    dispatch(authApi.util.resetApiState());
-    router.replace(listingDestination(window.location.search));
-  };
-  const [register, { isLoading, error }] = useRegisterMutation();
+  const lock = useRef(false);
+  const [busy, setBusy] = useState("");
+  const [email, setEmail] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [code, setCode] = useState("");
+  const [wait, setWait] = useState(0);
+  const [error, setError] = useState("");
 
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
+  useEffect(() => {
+    if (!wait) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
-  const [loadingGoogle, setLoadingGoogle] = useState(false);
-
-  // =========================
-  // 📧 EMAIL REGISTER
-  // =========================
-  const submitHandler = async (e) => {
-    e.preventDefault();
-
+  async function run(action, body) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(action);
+    setError("");
     try {
-      const data = await register({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-      }).unwrap();
-
-      finishRegistration(data.id);
+      let result;
+      if (action === "google") {
+        await initAuth();
+        const signIn = await signInWithPopup(auth, new GoogleAuthProvider());
+        result = await post("google-login", { idToken: await signIn.user.getIdToken() });
+      } else {
+        result = await post("register", { action, email: email.trim(), ...body });
+        if (action === "send") {
+          if (!result.challengeId) throw new Error("Verification is unavailable. Try again later.");
+          setChallenge(result.challengeId);
+          setWait(60);
+          setCode("");
+          return;
+        }
+      }
+      if (!result.id) throw new Error("Please sign in to continue.");
+      window.ReactNativeWebView?.postMessage(JSON.stringify({type:"USER_DATA",userId:result.id}));
+      dispatch(authApi.util.resetApiState());
+      router.replace(listingDestination(window.location.search));
     } catch (err) {
-      console.error("REGISTER FAILED", err);
-    }
-  };
-
-  // =========================
-  // 🔵 GOOGLE REGISTER
-  // =========================
-  const googleRegister = async () => {
-    try {
-      setLoadingGoogle(true);
-
-      await initAuth();
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-
-      const user = result.user;
-
-      const res = await fetch("/api/auth/google-login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          idToken: await user.getIdToken(),
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
-
-      finishRegistration(data.id);
-    } catch (err) {
-      console.error("Google register error:", err);
-      alert("Google signup failed");
+      if (err.code !== "auth/popup-closed-by-user") {
+        setError(err.code || err instanceof TypeError ? "Could not connect. Please try again." : err.message);
+      }
     } finally {
-      setLoadingGoogle(false);
+      setBusy("");
+      lock.current = false;
     }
-  };
+  }
 
-  // =========================
-  // 📲 MOBILE SYNC
-  // =========================
-  const sendToApp = (userId) => {
-    if (typeof window !== "undefined" && window.ReactNativeWebView) {
-      window.ReactNativeWebView.postMessage(
-        JSON.stringify({
-          type: "USER_DATA",
-          userId,
-        })
-      );
-    }
-  };
+  function submit(event) {
+    event.preventDefault();
+    if (!challenge) return run("send");
+    const data = new FormData(event.currentTarget);
+    return run("verify", { challengeId: challenge, otp: code, name: data.get("name"), password: data.get("password") });
+  }
 
   return (
-    
-    <AuthLayout
-      title="Create Your Nest"
-      quote="Find the place where your story begins."
-    >
-
-    <div className="w-full max-w-md backdrop-blur-2xl rounded-b-3xl p-6 space-y-6">
-      <form onSubmit={submitHandler} className="space-y-4">
-        <Input
-          label="Full Name"
-          value={form.name}
-          onChange={(e) =>
-            setForm({ ...form, name: e.target.value })
-          }
-        />
-
-        <Input
-          label="Email Address"
-          type="email"
-          value={form.email}
-          onChange={(e) =>
-            setForm({ ...form, email: e.target.value })
-          }
-        />
-
-        <Input
-          label="Password"
-          type="password"
-          value={form.password}
-          onChange={(e) =>
-            setForm({ ...form, password: e.target.value })
-          }
-        />
-
-        {error && (
-          <p className="text-sm text-red-400 text-center">
-            {error?.data?.message || "Registration failed"}
-          </p>
-        )}
-
-        <Button disabled={isLoading}>
-          {isLoading ? "Creating Account..." : "Create Account"}
-        </Button>
-      </form>
-
-      {/* 🔵 GOOGLE SIGNUP */}
-      <div className="mt-6">
-        <Button onClick={googleRegister} disabled={loadingGoogle}>
-          {loadingGoogle
-            ? "Signing up..."
-            : "Continue with Google"}
-        </Button>
+    <AuthLayout title={challenge ? "Verify your email" : "Create your NestMe account"}>
+      <div className="space-y-5 px-5 pb-6 sm:px-7">
+        <form className="space-y-4" onSubmit={submit}>
+          {challenge ? (
+            <>
+              <p role="status" className="break-words text-sm leading-relaxed text-white/85">
+                Check <strong>{email}</strong> for a six-digit code. It expires in 10 minutes.
+                If you already have an account, the email explains how to sign in.
+              </p>
+              <label className="block text-sm font-medium">Verification code
+                <input className={field + " tracking-[0.3em]"} value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,"").slice(0,6))} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" required />
+              </label>
+              <div className="flex flex-wrap justify-between gap-3 text-sm text-teal-200">
+                <button type="button" disabled={!!busy} onClick={()=>{setChallenge("");setCode("");setError("");}}>Change email</button>
+                <button type="button" disabled={!!busy || wait>0} onClick={()=>run("send")}>{wait ? `Resend in ${wait}s` : "Resend code"}</button>
+              </div>
+              <label className="block text-sm font-medium">Full name
+                <input className={field} name="name" autoComplete="name" maxLength={100} required />
+              </label>
+              <label className="block text-sm font-medium">Create a password
+                <input className={field} name="password" type="password" autoComplete="new-password" minLength={8} required />
+                <span className="mt-1 block text-xs text-white/75">Use at least 8 characters.</span>
+              </label>
+            </>
+          ) : (
+            <label className="block text-sm font-medium">Email address
+              <input className={field} type="email" autoComplete="email" required maxLength={254} value={email} disabled={!!busy} onChange={e=>setEmail(e.target.value)} />
+            </label>
+          )}
+          {error && <p role="alert" className="text-sm text-red-200">{error}</p>}
+          <button disabled={!!busy} className={primary}>{busy === "send" ? "Sending…" : busy === "verify" ? "Verifying…" : challenge ? "Verify and create account" : "Send verification code"}</button>
+        </form>
+        {!challenge && <button type="button" onClick={()=>run("google")} disabled={!!busy} className="min-h-12 w-full rounded-xl bg-white font-semibold text-slate-900 disabled:opacity-60">{busy === "google" ? "Connecting…" : "Continue with Google"}</button>}
+        <p className="text-center text-sm text-white/85">Already registered?{" "}
+          <button type="button" className="font-semibold text-teal-200" onClick={()=>router.replace(authIntentHref("/login",window.location.search))}>Sign in</button>
+        </p>
+        <p className="text-center text-xs text-white/75">Learn how we use your information in our <Link className="underline" href="/privacy-policy">Privacy Policy</Link>.</p>
       </div>
-
-      {/* LOGIN */}
-      <p className="text-sm text-center text-white/60 mt-4">
-        Already have an account?{" "}
-        <span
-          className="font-semibold text-teal-400 cursor-pointer hover:underline"
-          onClick={() => router.replace(authIntentHref("/login", window.location.search))}
-        >
-          Login
-        </span>
-      </p>
-    </div>
-  </AuthLayout>
-
-
+    </AuthLayout>
   );
 }

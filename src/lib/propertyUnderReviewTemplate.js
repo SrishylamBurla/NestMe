@@ -1,3 +1,4 @@
+import { escapeHtml } from "./emailSecurity.js";
 export const propertyUnderReviewTemplate = ({
   userName,
   propertyTitle,
@@ -30,7 +31,7 @@ export const propertyUnderReviewTemplate = ({
             <tr>
               <td style="padding:30px 35px;color:#374151;font-size:14px;line-height:1.6;">
 
-                <p>Hi <strong>${userName}</strong>,</p>
+                <p>Hi <strong>${escapeHtml(userName)}</strong>,</p>
 
                 <p>
                   Thank you for submitting your property:
@@ -41,7 +42,7 @@ export const propertyUnderReviewTemplate = ({
                             border-radius:8px;
                             margin:15px 0;">
                   <strong style="font-size:15px;">
-                    ${propertyTitle}
+                    ${escapeHtml(propertyTitle)}
                   </strong>
                 </div>
 

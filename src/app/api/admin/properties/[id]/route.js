@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/emailSecurity";
 import connectDB from "@/lib/db";
 import Property from "@/models/Property";
 import Notification from "@/models/Notification";
@@ -86,9 +87,9 @@ export async function PATCH(req, { params }) {
         to: owner.email,
         subject: title,
         html: `
-        <h2>Hello ${owner.name},</h2>
+        <h2>Hello ${escapeHtml(owner.name)},</h2>
 
-        <p>${message}</p>
+        <p>${escapeHtml(message)}</p>
 
         <p>
           <a href="https://nestme.in/properties/${property._id}">

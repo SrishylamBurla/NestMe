@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { safeEqual,validRazorpayPayment } from "@/lib/securityRules";
-import { json,apiFailure } from "@/lib/apiProtection";
+import { json,apiFailure,readBoundedBody } from "@/lib/apiProtection";
 import { razorpayClient } from "@/lib/paymentProviders";
 import { activateSubscription } from "@/lib/activateSubscription";
 import PaymentOrder from "@/models/PaymentOrder";
@@ -9,9 +9,11 @@ export async function POST(req){
  const secret=process.env.RAZORPAY_WEBHOOK_SECRET;
  if(!secret)return json({message:"Webhook not configured"},503);
  try{
-  const body=await req.text();
+  const body=await readBoundedBody(req, 1024 * 1024);
   if(!safeEqual(createHmac("sha256",secret).update(body).digest("hex"),req.headers.get("x-razorpay-signature")))return json({message:"Invalid webhook signature"},400);
-  const event=JSON.parse(body);
+  let event;
+  try{event=JSON.parse(body.toString("utf8"));}catch{return json({message:"Invalid webhook"},400);}
+  if(!event||typeof event!=="object"||Array.isArray(event))return json({message:"Invalid webhook"},400);
   if(event.event!=="payment.captured")return json({received:true});
   const reference=event.payload?.payment?.entity;
   if(!reference?.id||!reference?.order_id)return json({message:"Invalid webhook"},400);

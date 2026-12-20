@@ -1,3 +1,4 @@
+import { escapeHtml } from "@/lib/emailSecurity";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/getAuthUser";
@@ -101,9 +102,9 @@ Reason: ${rejectionReason}`;
         to: owner.email,
         subject: title,
         html: `
-          <h2>Hello ${owner.name},</h2>
+          <h2>Hello ${escapeHtml(owner.name)},</h2>
 
-          <p>${message}</p>
+          <p>${escapeHtml(message)}</p>
 
           <p>
             <a href="https://nestme.in/dashboard/properties">

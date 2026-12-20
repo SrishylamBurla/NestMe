@@ -1,9 +1,10 @@
-import { rateLimit } from "@/lib/apiProtection";
+import { ApiError, rateLimit, readMultipart } from "@/lib/apiProtection";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
 import { getAuthUser } from "@/lib/getAuthUser";
 import cloudinary from "@/lib/cloudinary";
 import streamifier from "streamifier";
+import { validatedFileBuffer } from "@/lib/uploadSecurity";
 
 export async function PUT(req) {
   try {
@@ -19,21 +20,8 @@ export async function PUT(req) {
     }
 
     const denied=await rateLimit("avatar",user._id,8);if(denied)return denied;
-    if(Number(req.headers.get("content-length")||0)>6*1024*1024)return NextResponse.json({message:"File too large"},{status:413});
-    const formData = await req.formData();
-
-    const file = formData.get("avatar");
-
-    if (!file||typeof file==="string"||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024||file.size<1) {
-      return NextResponse.json(
-        { message: "Avatar is required" },
-        { status: 400 }
-      );
-    }
-
-    const buffer = Buffer.from(
-      await file.arrayBuffer()
-    );
+    const formData = await readMultipart(req, 6 * 1024 * 1024);
+    const buffer = await validatedFileBuffer(formData.get("avatar"));
 
     const upload = () =>
       new Promise((resolve, reject) => {
@@ -75,6 +63,7 @@ export async function PUT(req) {
       avatar: result.secure_url,
     });
   } catch (err) {
+    if(err instanceof ApiError)return NextResponse.json({message:err.message},{status:err.status});
     console.error(err);
 
     return NextResponse.json(

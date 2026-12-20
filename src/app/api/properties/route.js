@@ -1,6 +1,7 @@
+import { escapeHtml } from "@/lib/emailSecurity";
 import { buildPropertySearchQuery, MapQueryError } from "@/lib/propertyMapQuery";
 import { createListingAtomically } from "@/lib/listingQuota";
-import { ApiError, rateLimit } from "@/lib/apiProtection";
+import { ApiError, rateLimit, readMultipart } from "@/lib/apiProtection";
 import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
 import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
@@ -11,6 +12,7 @@ import Notification from "@/models/Notification";
 import { propertyUnderReviewTemplate } from "@/lib/propertyUnderReviewTemplate";
 import { sendEmail } from "@/lib/sendEmail";
 import cloudinary from "@/lib/cloudinary";
+import { validatedFileBuffer } from "@/lib/uploadSecurity";
 import streamifier from "streamifier";
 import { sendNotification } from "@/lib/socket";
 
@@ -71,11 +73,10 @@ export async function POST(req) {
     }
 
     const denied=await rateLimit("property-create",user._id,30);if(denied)return denied;
-    if(Number(req.headers.get("content-length")||0)>32*1024*1024)return NextResponse.json({message:"Request too large"},{status:413});
     /* ==============================
        📦 READ FORM DATA
     ============================== */
-    const formData = await req.formData();
+    const formData = await readMultipart(req, 32 * 1024 * 1024);
 
     const location = normalizeLocation(formData.get("lat"), formData.get("lng"));
     const price = normalizePrice(formData.get("priceLabel"), formData.get("priceValue"));
@@ -97,12 +98,9 @@ export async function POST(req) {
     /* ==============================
        ☁️ UPLOAD IMAGES TO CLOUDINARY
     ============================== */
-    for (const file of imageFiles) {
-      if (!file || typeof file==="string" || !file.name || !["image/jpeg","image/png","image/webp"].includes(file.type) || file.size>5*1024*1024 || file.size===0)
-        return NextResponse.json({message:"Use JPG, PNG or WebP images under 5 MB"},{status:400});
-    }
-    for (const file of imageFiles) {
-      const buffer = Buffer.from(await file.arrayBuffer());
+    // Validate every file before sending any bytes to Cloudinary.
+    const imageBuffers = await Promise.all(imageFiles.map(file => validatedFileBuffer(file)));
+    for (const buffer of imageBuffers) {
 
       const uploadFromBuffer = () =>
         new Promise((resolve, reject) => {
@@ -236,9 +234,9 @@ export async function POST(req) {
           html: `
             <div style="font-family: Arial; padding:20px;">
               <h2>New Property Submitted</h2>
-              <p><b>${property.title}</b> submitted by ${user.name}</p>
-              <p><b>City:</b> ${property.city}</p>
-              <p><b>Price:</b> ₹${property.priceLabel || property.priceValue}</p>
+              <p><b>${escapeHtml(property.title)}</b> submitted by ${escapeHtml(user.name)}</p>
+              <p><b>City:</b> ${escapeHtml(property.city)}</p>
+              <p><b>Price:</b> ₹${escapeHtml(property.priceLabel || property.priceValue)}</p>
 
               <a href="${process.env.CLIENT_URL}/admin/properties"
                 style="padding:10px 16px; margin-top:20px; background:#4f46e5; color:white; text-decoration:none; border-radius:6px;">

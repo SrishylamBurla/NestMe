@@ -25,9 +25,11 @@ export default function LoginPage() {
 
   // const [isMobileApp, setIsMobileApp] = useState(false);
   const router = useRouter();
-  const [login, { isLoading, error }] = useLoginMutation();
+  const [login, { isLoading }] = useLoginMutation();
   const dispatch = useDispatch();
   const [form, setForm] = useState({ email: "", password: "" });
+  const [notice,setNotice] = useState("");
+  const [sending,setSending] = useState(false);
   const [phone, setPhone] = useState("");
   const [confirm, setConfirm] = useState(null);
   const [mode, setMode] = useState("email");
@@ -70,6 +72,7 @@ export default function LoginPage() {
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
+    if (newOtp.every(Boolean)) void verifyOtp(newOtp);
 
     // move to next
     if (value && index < 5) {
@@ -86,9 +89,10 @@ export default function LoginPage() {
   // ================= EMAIL LOGIN =================
   const submitHandler = async (e) => {
     e.preventDefault();
+    setNotice("");
 
     try {
-      const data = await login({
+      await login({
         email: form.email.trim(),
         password: form.password,
       }).unwrap();
@@ -96,14 +100,19 @@ export default function LoginPage() {
       dispatch(authApi.util.resetApiState()); // 🔥 refresh user
       finishLogin();
     } catch (err) {
-      console.error(err);
+      setNotice(err?.data?.message || "Unable to sign in.");
     }
   };
 
   // ================= SEND OTP =================
   const sendOtp = async () => {
     try {
-      if (!phone) return alert("Enter phone");
+      if (sending || otpSent) return;
+      if (!/^[6-9]\d{9}$/.test(phone)) return setNotice("Enter a 10-digit Indian mobile number.");
+      setSending(true);
+      setNotice("");
+      setConfirm(null);
+      setOtp(Array(6).fill(""));
 
       const confirmation = await signInWithPhoneNumber(
         auth,
@@ -114,25 +123,22 @@ export default function LoginPage() {
       setConfirm(confirmation);
       setOtpSent(true); // 🔥 mark as sent
     } catch (err) {
-      console.error("OTP ERROR:", err);
+      setNotice("The code could not be sent. Check the number and try again.");
+      window.recaptchaVerifier?.clear();
+      window.recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
+    } finally {
+      setSending(false);
     }
   };
 
   // ================= VERIFY OTP =================
   const verifyingOtp = useRef(false);
-  const verifyOtp = useCallback(async () => {
-    if (!confirm || otp.some((digit) => digit === "") || verifyingOtp.current) return;
+  async function verifyOtp(digits) {
+    if (!confirm || digits.some((digit) => digit === "") || verifyingOtp.current) return;
     verifyingOtp.current = true;
     try {
-      const finalCode = otp.join("");
+      const finalCode = digits.join("");
       const result = await confirm.confirm(finalCode);
-
-      const phone = result.user.phoneNumber.replace(/\D/g, "").slice(-10);
-
-      const savedEmail =
-        typeof window !== "undefined"
-          ? localStorage.getItem("google_email")
-          : null;
 
       const res = await fetch("/api/auth/phone-login", {
         method: "POST",
@@ -147,16 +153,18 @@ export default function LoginPage() {
 
       if (!res.ok) throw new Error(data.message);
 
-      localStorage.removeItem("google_email");
+
 
       dispatch(authApi.util.resetApiState()); // 🔥 IMPORTANT
       finishLogin();
     } catch (err) {
-      console.error(err);
+      setNotice(err.code ? "The code is incorrect or expired. Try again." : err.message);
+      setOtp(Array(6).fill(""));
+      inputsRef.current[0]?.focus();
     } finally {
       verifyingOtp.current = false;
     }
-  }, [confirm, otp, dispatch, finishLogin]);
+  }
 
   // ================= GOOGLE LOGIN =================
 
@@ -187,7 +195,7 @@ export default function LoginPage() {
     } catch (err) {
       if (err.code === "auth/popup-closed-by-user") return;
 
-      console.error(err);
+      setNotice(err.code ? "Google sign-in could not be completed." : err.message);
     }
   };
   
@@ -204,13 +212,11 @@ export default function LoginPage() {
       "recaptcha",
       { size: "invisible" }
     );
+    return () => {
+      window.recaptchaVerifier?.clear();
+      window.recaptchaVerifier = undefined;
+    };
   }, [mode]);
-
-  useEffect(() => {
-    if (mode === "phone" && confirm && otp.every((d) => d !== "")) {
-      verifyOtp();
-    }
-  }, [mode, confirm, otp, verifyOtp]);
 
   useEffect(() => {
     if (!otpSent) return;
@@ -234,7 +240,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {error && (<p className="text-sm text-red-400 text-center"> {error?.data?.message || "Invalid credentials"} </p>)}
+        {notice && <p role="alert" className="text-sm text-red-200 text-center">{notice}</p>}
 
         {/* GOOGLE LOGIN */}
         {!isMobileApp && (
@@ -264,7 +270,7 @@ export default function LoginPage() {
         {/* TOGGLE */}
         <div className="flex bg-white/10 rounded-xl p-1">
           <button
-            onClick={() => setMode("phone")}
+            disabled={sending} onClick={() => {setNotice("");setMode("phone");}}
             className={`flex-1 py-2 rounded-lg text-sm ${mode === "phone"
               ? "bg-white text-black font-semibold"
               : "text-white/70"
@@ -274,7 +280,7 @@ export default function LoginPage() {
           </button>
 
           <button
-            onClick={() => setMode("email")}
+            disabled={sending} onClick={() => {setNotice("");setMode("email");}}
             className={`flex-1 py-2 rounded-lg text-sm ${mode === "email"
               ? "bg-white text-black font-semibold"
               : "text-white/70"
@@ -290,34 +296,36 @@ export default function LoginPage() {
             <Input
               label="Phone Number"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              inputMode="tel" disabled={sending} onChange={(e) => {setPhone(e.target.value.replace(/\D/g,"").slice(0,10));setConfirm(null);setOtp(Array(6).fill(""));setNotice("");}}
             />
 
             <button
               onClick={sendOtp}
-              disabled={otpSent}
+              disabled={otpSent || sending}
               className={`w-full h-11 rounded-xl font-semibold transition ${otpSent
                 ? "bg-green-500 text-white cursor-not-allowed"
                 : "bg-white text-black hover:scale-[1.02]"
                 }`}
             >
-              {otpSent ? "OTP Sent ✓" : "Send OTP / Resend"}
+              {sending ? "Sending…" : otpSent ? "Code sent" : confirm ? "Resend code" : "Send code"}
             </button>
 
             <div id="recaptcha" className="hidden"></div>
 
+            {confirm && <>
             <div className="flex justify-center gap-1 mt-2">
               {otp.map((digit, index) => (
                 <input
                   key={index}
                   ref={(el) => (inputsRef.current[index] = el)}
                   type="text"
+                  inputMode="numeric" aria-label={`Code digit ${index+1}`}
                   maxLength="1"
                   value={digit}
                   onChange={(e) => handleOtpChange(e.target.value, index)}
                   onKeyDown={(e) => handleKeyDown(e, index)}
                   className="
-        w-10 h-10
+        min-w-0 w-10 h-10
         text-center text-lg font-semibold
         rounded-xl
         bg-white/10
@@ -331,11 +339,11 @@ export default function LoginPage() {
             </div>
 
             <button
-              onClick={verifyOtp}
+              onClick={() => verifyOtp(otp)} disabled={otp.some(digit => !digit)}
               className="w-full h-11 rounded-xl bg-teal-700 text-white font-semibold"
             >
               Verify & Continue
-            </button>
+            </button></>}
 
             <div>
               <p className="text-center text-xs text-white/60 pt-2">

@@ -101,4 +101,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+userSchema.index({googleId:1},{unique:true,partialFilterExpression:{googleId:{$type:"string"}},name:"unique_google_identity"});
+
 export default mongoose.models.User || mongoose.model("User", userSchema);

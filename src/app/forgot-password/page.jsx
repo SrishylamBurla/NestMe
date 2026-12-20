@@ -9,42 +9,39 @@ export default function ForgotPasswordPage() {
     const [email, setEmail] = useState("");
     const [msg, setMsg] = useState("");
 
+    const [loading, setLoading] = useState(false);
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const res = await fetch("/api/auth/forgot-password", {
-            method: "POST",
-            body: JSON.stringify({ email }),
-        });
-
-        const text = await res.text();
-
-        let data;
-
+        if (loading) return;
+        setLoading(true);
+        setMsg("");
         try {
-            data = JSON.parse(text);
-        } catch {
-            data = { message: "Server error" };
-        }
-
-        setMsg(data.message);
+            const res = await fetch("/api/auth/forgot-password", {
+                method: "POST", headers: {"Content-Type":"application/json"},
+                body: JSON.stringify({email:email.trim()}),
+            });
+            const data = await res.json();
+            setMsg(data.message || "Unable to send the link.");
+        } catch { setMsg("Connection failed. Try again."); }
+        finally { setLoading(false); }
     };
 
     return (
         <AuthLayout title="Forgot Password">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4 px-6 pb-6">
                 <Input
                     label="Email"
-                    type="email"
+                    type="email" required autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                 />
 
                 {msg && (
-                    <p className="text-sm text-green-500 text-center">{msg}</p>
+                    <p role="status" className="text-sm text-white text-center">{msg}</p>
                 )}
 
-                <Button>Send Reset Link</Button>
+                <Button disabled={loading}>{loading ? "Sending…" : "Send reset link"}</Button>
             </form>
         </AuthLayout>
     );

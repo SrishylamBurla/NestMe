@@ -1,3 +1,4 @@
+import { needsEmailRecovery } from "@/lib/enrollment";
 import bcrypt from "bcryptjs";
 import User from "@/models/User";
 import { authResponse } from "@/lib/authResponses";
@@ -11,6 +12,7 @@ export async function POST(req) {
     const denied=await rateLimit("login-ip",clientKey(req),80,900)||await rateLimit("login-account",email,10,900);if(denied)return denied;
     const user=await User.findOne({email});
     if(!ACTIVE_ACCOUNT(user)||!user.password||!await bcrypt.compare(password,user.password))return json({message:"Invalid credentials"},401);
+    if(needsEmailRecovery(user))return json({code:"EMAIL_RECOVERY_REQUIRED",message:"Confirm your email by choosing Forgot password and setting a new password."},403);
     return authResponse(user);
   }catch(e){return apiFailure(e);}
 }

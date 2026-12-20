@@ -30,13 +30,19 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
       }
       if(!ACTIVE_ACCOUNT(user))return json({message:"Account unavailable"},403);
       // A verified phone can authenticate only its own stored account. Never merge using arbitrary client-supplied email.
-      if(!user.phoneVerifiedAt && user.email && user.loginProvider!=="phone") return json({message:"This number is attached to another sign-in method. Sign in to that account first."},409);
+      if(!user.phoneVerifiedAt && user.loginProvider!=="phone") return json({message:"This number is attached to another sign-in method. Sign in to that account first."},409);
       if(!user.phoneVerifiedAt){user.phoneVerifiedAt=new Date();await user.save();}
       return authResponse(user);
     }
     const email=normalizeEmail(claims.email);
     const googleId=nativeGoogle?claims.sub:claims.firebase?.identities?.["google.com"]?.[0];
-    if(!email||claims.email_verified!==true||!googleId)return json({message:"Verified Google identity required"},401);
+    if(!email||claims.email_verified!==true||typeof googleId!=="string"||!googleId)return json({message:"Verified Google identity required"},401);
+    const linked=await User.findOne({googleId});
+    if(linked){
+      if(!ACTIVE_ACCOUNT(linked))return json({message:"Account unavailable"},403);
+      if(linked.email!==email)return json({message:"Your Google email has changed. Contact support to update your account."},409);
+      return authResponse(linked);
+    }
     let user=await User.findOne({email});
     if(!user){
       try{user=await User.create({email,name:String(claims.name||"User").slice(0,100),avatar:claims.picture,googleId,loginProvider:"google",isVerified:true,role:"user"});}
@@ -45,8 +51,8 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
     if(!ACTIVE_ACCOUNT(user))return json({message:"Account unavailable"},403);
     if(user.googleId&&user.googleId!==googleId)return json({message:"Google account does not match the existing account"},409);
     // An unverified email/password registration cannot be silently taken over or merged.
-    if(!user.googleId&&user.password&&!user.isVerified)return json({message:"Verify the existing email account before linking Google."},409);
-    if(!user.googleId){user.googleId=googleId;user.isVerified=true;await user.save();}
+    if(!user.googleId)return json({message:"Use your existing sign-in method or Forgot password. Google is not linked to this account."},409);
+
     return authResponse(user);
   }catch(e){return apiFailure(e);}
 }
