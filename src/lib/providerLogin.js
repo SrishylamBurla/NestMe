@@ -51,7 +51,7 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
     if(!ACTIVE_ACCOUNT(user))return json({message:"Account unavailable"},403);
     if(user.googleId&&user.googleId!==googleId)return json({message:"Google account does not match the existing account"},409);
     // An unverified email/password registration cannot be silently taken over or merged.
-    if(!user.googleId)return json({message:"Use your existing sign-in method or Forgot password. Google is not linked to this account."},409);
+    if(!user.googleId)return json({message:"Sign in with your existing method, then open Profile → Sign-in methods to link Google. Use Forgot password if needed."},409);
 
     return authResponse(user);
   }catch(e){return apiFailure(e);}
