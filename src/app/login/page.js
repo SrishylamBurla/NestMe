@@ -28,6 +28,8 @@ export default function LoginPage() {
   const [login, { isLoading }] = useLoginMutation();
   const dispatch = useDispatch();
   const [form, setForm] = useState({ email: "", password: "" });
+  const [challenge,setChallenge] = useState("");
+  const [checkingCode,setCheckingCode] = useState(false);
   const [notice,setNotice] = useState("");
   const [sending,setSending] = useState(false);
   const [phone, setPhone] = useState("");
@@ -100,6 +102,11 @@ export default function LoginPage() {
       dispatch(authApi.util.resetApiState()); // 🔥 refresh user
       finishLogin();
     } catch (err) {
+      if(err?.data?.code==="ADMIN_TOTP"){
+        setForm({email:"",password:""});
+        setChallenge(err.data.challenge);
+        return;
+      }
       setNotice(err?.data?.message || "Unable to sign in.");
     }
   };
@@ -151,6 +158,7 @@ export default function LoginPage() {
 
       const data = await res.json();
 
+      if(data.code==="ADMIN_TOTP"){setChallenge(data.challenge);return;}
       if (!res.ok) throw new Error(data.message);
 
 
@@ -188,7 +196,11 @@ export default function LoginPage() {
       const user = result.user;
 
       const res=await fetch("/api/auth/google-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:await user.getIdToken()})});
-      if(!res.ok)throw new Error((await res.json()).message);
+      if(!res.ok){
+        const data=await res.json();
+        if(data.code==="ADMIN_TOTP"){setNotice("");setChallenge(data.challenge);return;}
+        throw new Error(data.message);
+      }
       dispatch(authApi.util.resetApiState());
       finishLogin();
 
@@ -223,6 +235,37 @@ export default function LoginPage() {
     const timer = setTimeout(() => setOtpSent(false), 30000);
     return () => clearTimeout(timer);
   }, [otpSent]);
+
+  async function verifyAdmin(e){
+    e.preventDefault();
+    if(checkingCode)return;
+    const code=e.currentTarget.elements.code.value;
+    e.currentTarget.reset();
+    setCheckingCode(true);
+    setNotice("");
+    try{
+      const r=await fetch("/api/auth/admin-verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({challenge,code})});
+      const result=await r.json();
+      if(!r.ok||!result.success){setNotice(result.message||"Verification failed.");return;}
+      dispatch(authApi.util.resetApiState());
+      finishLogin();
+    }catch{setNotice("Unable to verify. Please try again.");}
+    finally{setCheckingCode(false);}
+  }
+
+  if(challenge)return <AuthLayout>
+    <form onSubmit={verifyAdmin} className="mx-auto w-full max-w-md space-y-4 rounded-3xl bg-white p-6 text-slate-900 shadow-xl">
+      <p className="text-xs font-bold uppercase tracking-widest text-teal-700">NestMe · Administrator</p>
+      <h1 className="text-2xl font-bold">Two-step verification</h1>
+      <p className="text-sm text-slate-600">Enter the six-digit code from your authenticator app within five minutes.</p>
+      <label className="block text-sm font-semibold">Authenticator code
+        <input required name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} className="mt-2 w-full rounded-xl border p-3 text-center text-xl tracking-widest" />
+      </label>
+      {notice&&<p role="alert" className="text-sm text-red-700">{notice}</p>}
+      <button disabled={checkingCode} className="w-full rounded-xl bg-teal-700 p-3 font-bold text-white">{checkingCode?"Checking…":"Verify and sign in"}</button>
+      <button disabled={checkingCode} type="button" className="w-full text-sm text-teal-800" onClick={()=>{setChallenge("");setNotice("");setOtpSent(false);setMode("email");}}>Back to sign in</button>
+    </form>
+  </AuthLayout>;
 
   return (
     <AuthLayout>

@@ -39,5 +39,5 @@ export const POST = protectedRoute(async (req, ctx, user) => {
     throw error;
   }
   if (!updated) throw new ApiError("Account changed. Sign in again.", 409);
-  return authResponse(updated);
+  return authResponse(updated,200,req,"rotation",user.$locals.factor);
 });

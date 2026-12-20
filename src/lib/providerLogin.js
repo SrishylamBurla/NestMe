@@ -32,7 +32,7 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
       // A verified phone can authenticate only its own stored account. Never merge using arbitrary client-supplied email.
       if(!user.phoneVerifiedAt && user.loginProvider!=="phone") return json({message:"This number is attached to another sign-in method. Sign in to that account first."},409);
       if(!user.phoneVerifiedAt){user.phoneVerifiedAt=new Date();await user.save();}
-      return authResponse(user);
+      return await authResponse(user,200,req,provider);
     }
     const email=normalizeEmail(claims.email);
     const googleId=nativeGoogle?claims.sub:claims.firebase?.identities?.["google.com"]?.[0];
@@ -41,7 +41,7 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
     if(linked){
       if(!ACTIVE_ACCOUNT(linked))return json({message:"Account unavailable"},403);
       if(linked.email!==email)return json({message:"Your Google email has changed. Contact support to update your account."},409);
-      return authResponse(linked);
+      return await authResponse(linked,200,req,provider);
     }
     let user=await User.findOne({email});
     if(!user){
@@ -53,6 +53,6 @@ export async function providerLogin(req,provider,{nativeGoogle=false}={}) {
     // An unverified email/password registration cannot be silently taken over or merged.
     if(!user.googleId)return json({message:"Sign in with your existing method, then open Profile → Sign-in methods to link Google. Use Forgot password if needed."},409);
 
-    return authResponse(user);
+    return await authResponse(user,200,req,provider);
   }catch(e){return apiFailure(e);}
 }

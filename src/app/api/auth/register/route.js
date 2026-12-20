@@ -51,6 +51,6 @@ export async function POST(req) {
       const [created] = await User.create([{name:name.trim(),email,password:hash,role:"user",isVerified:true,loginProvider:"email"}],{session});
       return created;
     });
-    return authResponse(user,201);
+    return await authResponse(user,201,req,"registration");
   } catch (error) { return apiFailure(error); }
 }

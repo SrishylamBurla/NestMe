@@ -34,7 +34,7 @@ export const initSocket=server=>{
    try{
     const token=socket.handshake.auth?.token !== undefined ? socket.handshake.auth.token : cookieToken(socket.handshake.headers.cookie);
    const claims=sessionClaims(token);
-    const user=await User.findById(room).select("_id accountStatus sessionVersion email password isVerified googleId");
+    const user=await User.findById(room).select("_id role accountStatus sessionVersion email password isVerified googleId");
     if(!validSession(user,claims)||await isSessionRevoked(token))socket.disconnect(true);
    }catch{socket.disconnect(true);}
   },60000);

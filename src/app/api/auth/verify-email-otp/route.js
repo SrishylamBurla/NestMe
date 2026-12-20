@@ -12,6 +12,6 @@ export async function POST(req){
   const hash=createHmac("sha256",process.env.JWT_SECRET).update(email+":"+otp).digest("hex");
   const user=await User.findOneAndUpdate({email,isVerified:true,accountStatus:{$nin:["suspended","deleted"]},emailVerificationOTP:hash,emailVerificationExpiry:{$gt:new Date()}},{$set:{isVerified:true},$unset:{emailVerificationOTP:1,emailVerificationExpiry:1}},{returnDocument: "after"});
   if(!user)return json({message:"Invalid or expired OTP"},400);
-  return authResponse(user);
+  return await authResponse(user,200,req,"email code");
  }catch(e){return apiFailure(e);}
 }

@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.mjs",
     "preflight": "node scripts/production-preflight.mjs",
     "lint": "eslint src tests scripts",
-    "prepare:indexes": "node scripts/prepare-indexes.mjs"
+    "prepare:indexes": "node scripts/prepare-indexes.mjs",
+    "prebuild": "node scripts/fix-firebase-esm.mjs"
   },
   "dependencies": {
     "@maplibre/maplibre-gl-leaflet": "0.1.4",
@@ -37,6 +38,7 @@
     "next-pwa": "^5.6.0",
     "node-fetch": "^3.3.2",
     "nodemailer": "^6.9.13",
+    "otpauth": "9.4.1",
     "razorpay": "^2.9.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",

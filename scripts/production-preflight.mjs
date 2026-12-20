@@ -1,3 +1,4 @@
+import { adminKey } from "../src/lib/securityPolicy.js";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 dotenv.config({path:".env.local",quiet:true});
@@ -25,7 +26,11 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   const hello=await db.admin().command({hello:1});
   console.log("Transaction-capable MongoDB topology:",!!(hello.setName||hello.msg==="isdbgrid"));
   if(!hello.setName&&hello.msg!=="isdbgrid")blocked=true;
-  const adminCount=await db.collection("users").countDocuments({role:"admin"});
+  const admins=await db.collection("users").find({role:"admin",accountStatus:{$ne:"deleted"}},{projection:{_id:1,email:1,isVerified:1}}).toArray();
+  const adminCount=admins.filter(a=>!a.email||!a.isVerified).length;
+  const missingFactors=admins.filter(a=>!adminKey(a._id)).length;
+  console.log("Administrators without authenticator configuration:",missingFactors);
+  if(missingFactors||adminCount)blocked=true;
   const legacy=await db.collection("subscriptions").countDocuments({status:"active",endDate:{$gt:new Date()},$or:[{paymentId:{$exists:false}},{paymentId:null},{paymentId:""}]});
   console.log("Administrators requiring identity review:",adminCount);
   console.log("Active subscriptions without a recorded payment ID requiring reconciliation:",legacy);
@@ -50,6 +55,10 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
     const paymentUnique=indexes.some(x=>x.unique&&x.key.paymentKey===1);
     console.log("Unique payment key index:",paymentUnique?"present":"MISSING");if(!paymentUnique)blocked=true;
   }else console.log("PaymentOrder collection not created yet. Build required indexes before accepting payments.");
+  const securityIndexes=collections.some(c=>c.name==="securityevents")?await db.collection("securityevents").indexes():[];
+  const securityTTL=securityIndexes.some(i=>i.key.expiresAt===1&&i.expireAfterSeconds===0);
+  console.log("Security activity expiry index:",securityTTL?"present":"MISSING");
+  if(!securityTTL)blocked=true;
   const revokedCollection=collections.some(c=>c.name==="revokedsessions");
   const revokedIndexes=revokedCollection?await db.collection("revokedsessions").indexes():[];
   const expiryIndex=revokedIndexes.some(x=>x.key.expiresAt===1&&x.expireAfterSeconds===0);

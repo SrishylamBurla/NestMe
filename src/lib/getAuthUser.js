@@ -1,3 +1,4 @@
+import { activity } from "./securityEvents.js";
 import { requestSessionToken } from "@/lib/requestSession";
 import { isTrustedWrite } from "@/lib/requestSecurity";
 import { isSessionRevoked } from "@/lib/sessionRevocation";
@@ -14,6 +15,8 @@ export async function getAuthUser(req) {
   await connectDB();
   const user=await User.findById(claims.id);
   if(!validSession(user,claims)||await isSessionRevoked(token))return null;
+  if(!await activity(req,user,token,claims))return null;
+  user.$locals.factor=claims.factor;
   if(user.role==="agent" && !await Subscription.exists(activeSubscriptionQuery(user._id))){
     // Authorize using effective role without persisting a read-time downgrade that could race renewal.
     user.role="user";user.unmarkModified("role");

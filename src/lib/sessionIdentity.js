@@ -1,3 +1,4 @@
+import { factorVersion } from "./securityPolicy.js";
 import { needsEmailRecovery } from "./enrollment.js";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
@@ -11,17 +12,19 @@ export function sessionClaims(token) {
   }catch{return null;}
 }
 export function validSession(user,claims) {
+  if(user?.role==="admin" && (!claims?.factor || claims.factor!==factorVersion(user._id) || !user.isVerified))return false;
   return ACTIVE_ACCOUNT(user)&&!needsEmailRecovery(user)&&!!claims&&String(user._id)===claims.id&&Number(user.sessionVersion||0)===Number(claims.v||0);
 }
-export function createSession(user) {
+export function createSession(user, factor) {
+  if(user.role==="admin" && (!factor || factor!==factorVersion(user._id)))throw new Error("Administrator verification required");
   if(!process.env.JWT_SECRET)throw new Error("JWT_SECRET missing");
-  return jwt.sign({id:String(user._id),role:user.role,v:user.sessionVersion||0},process.env.JWT_SECRET,{algorithm:"HS256",expiresIn:"7d",jwtid:randomUUID()});
+  return jwt.sign({id:String(user._id),role:user.role,factor:user.role==="admin"?factor:undefined,v:user.sessionVersion||0},process.env.JWT_SECRET,{algorithm:"HS256",expiresIn:user.role==="admin"?"30m":"7d",jwtid:randomUUID()});
 }
 function sessionCookieOptions() {
   return {httpOnly:true,secure:process.env.NODE_ENV==="production",sameSite:"lax",path:"/"};
 }
 export function sessionCookie(response,token) {
-  response.cookies.set("token",token,{...sessionCookieOptions(),maxAge:604800});
+  response.cookies.set("token",token,{...sessionCookieOptions(),maxAge:sessionClaims(token)?.role==="admin"?1800:604800});
   return response;
 }
 export function clearSessionCookie(response) {

@@ -1,3 +1,4 @@
+import SecurityEvent from "@/models/SecurityEvent";
 import { json, apiFailure } from "@/lib/apiProtection";
 import { clearSessionCookie, sessionClaims } from "@/lib/sessionIdentity";
 import { requestSessionToken } from "@/lib/requestSession";
@@ -16,6 +17,7 @@ export async function POST(req) {
     const claims = sessionClaims(token);
     if (claims) {
       await revokeSession(token, claims);
+      await SecurityEvent.updateOne({_id:sessionKey(token),kind:"session"},{$set:{endedAt:new Date()}});
       // Immediate disconnect in a custom server; other instances also check
       // revocation during their existing periodic session validation.
       try { global.io?.in("session:" + sessionKey(token)).disconnectSockets(true); }
