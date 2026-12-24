@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import ListingImage from "@/components/ListingImage";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-hot-toast";
@@ -114,15 +115,15 @@ function PropertyResult({ property:p, selected, onShowMap, user, saved }) {
   }
   return <article id={`result-${p._id}`} className={`${styles.card} ${selected?styles.selectedCard:""}`}>
     <div className={styles.cardImage}>
-      <Link href={`/properties/${p._id}`} aria-label={`View ${p.title||"property"}`}>
-        {p.images?.[0]?.url&&!failed ? <Image src={p.images[0].url} alt={p.title||"Property"} width={640} height={400} unoptimized loading="lazy" onError={()=>setFailed(true)}/> : <span className={styles.noImage}><Icon name="home_work"/>Photo unavailable</span>}
+      <Link prefetch={false} href={`/properties/${p._id}`} aria-label={`View ${p.title||"property"}`}>
+        {p.images?.[0]?.url&&!failed ? <ListingImage src={p.images[0].url} alt={p.title||"Property"} width={640} height={400} sizes="(max-width: 520px) 96vw, (max-width: 1050px) 48vw, (max-width: 1250px) 32vw, (max-width: 1540px) 24vw, 370px" loading="lazy" onError={()=>setFailed(true)}/> : <span className={styles.noImage}><Icon name="home_work"/>Photo unavailable</span>}
       </Link>
       <span className={styles.purposeBadge}>{purpose}</span>
       <button type="button" className={`${styles.favourite} ${saved?styles.favouriteActive:""}`} onClick={save} disabled={saving} aria-pressed={saved} aria-label={saved?"Remove from favourites":"Save property"}><Icon name="favorite"/></button>
     </div>
     <div className={styles.cardBody}>
       <p className={styles.price}>{explorerPrice(p)}</p>
-      <Link href={`/properties/${p._id}`} className={styles.cardTitle}>{p.title||"Property"}</Link>
+      <Link prefetch={false} href={`/properties/${p._id}`} className={styles.cardTitle}>{p.title||"Property"}</Link>
       <p className={styles.cardAddress}><Icon name="location_on"/>{[p.address,p.city,p.state].filter(Boolean).join(", ")||"Location not provided"}</p>
       <div className={styles.specs}>{Number(p.beds)>0&&<span><Icon name="bed"/>{p.beds} beds</span>}{Number(p.baths)>0&&<span><Icon name="bathtub"/>{p.baths} baths</span>}{Number(p.areaSqFt)>0&&<span><Icon name="square_foot"/>{Number(p.areaSqFt).toLocaleString("en-IN")} sqft</span>}{type&&<span>{type}</span>}</div>
       <div className={styles.cardActions}><CompareButton id={p._id}/>{hasMap?<button type="button" className={styles.mapLink} onClick={()=>onShowMap(p)}><Icon name="map"/> Show on map</button>:<span className={styles.noMap}><Icon name="location_off"/> Map pin unavailable</span>}</div>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import ListingImage from "@/components/ListingImage";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -96,7 +97,7 @@ function Hero() {
         </form>
       </div>
       <div className={styles.heroVisual}>
-        <div className={styles.heroPhoto}><Image src="/search/e1.jpg" alt="Modern apartment building exterior, illustrative" fill priority sizes="(max-width: 780px) 1px, 44vw" className={styles.cover} /><div className={styles.photoShade} /></div>
+        <div className={styles.heroPhoto}><picture><source media="(max-width: 780px)" srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" /><Image src="/search/e1.jpg" alt="Modern apartment building exterior, illustrative" fill loading="eager" fetchPriority="high" sizes="(min-width: 1460px) 640px, 44vw" className={styles.cover} /></picture><div className={styles.photoShade} /></div>
       </div>
     </div>
   </section>;
@@ -107,14 +108,14 @@ function PropertyCard({ property }) {
   const typeLabel = types.find(t => t.type === property.propertyType)?.label || property.propertyType;
   const label = purposes.find(t => t.value === property.listingType)?.label || "Listing";
   return <article className={styles.propertyCard}>
-    <Link href={`/properties/${property._id}`} className={styles.cardPhoto}>
-      {image ? <Image src={image} alt={property.title || "Property"} width={640} height={400} unoptimized loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <div className={styles.noPhoto}><Icon name="home_work" /><span>Photo unavailable</span></div>}
+    <Link prefetch={false} href={`/properties/${property._id}`} className={styles.cardPhoto}>
+      {image ? <ListingImage src={image} alt={property.title || "Property"} width={640} height={400} sizes="(max-width: 520px) 94vw, (max-width: 850px) 48vw, (max-width: 1100px) 32vw, (max-width: 1460px) 24vw, 350px" loading="lazy" decoding="async" onError={() => setFailed(true)} /> : <div className={styles.noPhoto}><Icon name="home_work" /><span>Photo unavailable</span></div>}
       <span className={styles.listingBadge}>{label}</span>
       <span className={styles.photoArrow}><Icon name="arrow_outward" /></span>
     </Link>
     <div className={styles.cardBody}>
       <div className={styles.price}>{displayPrice(property)}</div>
-      <Link href={`/properties/${property._id}`} className={styles.propertyTitle}>{property.title || "Property listing"}</Link>
+      <Link prefetch={false} href={`/properties/${property._id}`} className={styles.propertyTitle}>{property.title || "Property listing"}</Link>
       <p className={styles.address}><Icon name="location_on" />{[property.address, property.city, property.state].filter(Boolean).join(", ") || "Location not provided"}</p>
       <div className={styles.specs}>
         {Number(property.beds) > 0 && <span><Icon name="bed" />{property.beds} beds</span>}
@@ -178,16 +179,27 @@ function Listings({ listings, isFetching, isError, refetch }) {
   </section>;
 }
 function Neighbourhoods() {
+  const section = useRef(null);
   const [state, setState] = useState({ loading: true, error: false, locations: [] });
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/properties/locations", { signal: controller.signal })
+    const load = () => fetch("/api/properties/locations", { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error("Location request failed"); return response.json(); })
       .then(data => { if (!controller.signal.aborted) setState({ loading: false, error: false, locations: Array.isArray(data.locations) ? data.locations.filter(l => !l.address && l.city).slice(0, 6) : [] }); })
       .catch(() => { if (!controller.signal.aborted) setState({ loading: false, error: true, locations: [] }); });
-    return () => controller.abort();
+    if (!section.current || typeof IntersectionObserver === "undefined") {
+      load();
+      return () => controller.abort();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || controller.signal.aborted) return;
+      observer.disconnect();
+      load();
+    }, { rootMargin: "400px" });
+    observer.observe(section.current);
+    return () => { observer.disconnect(); controller.abort(); };
   }, []);
-  return <section className={styles.neighbourhoodBand}><div className={`${styles.container} ${styles.neighbourhoodGrid}`}>
+  return <section ref={section} className={styles.neighbourhoodBand}><div className={`${styles.container} ${styles.neighbourhoodGrid}`}>
     <div><h2>Get to know the neighbourhood.</h2><p className={styles.muted}>Browse by city and explore local asking prices, nearby amenities and available properties.</p><Link href="/locality-insights" className={styles.primary}>Explore localities <Icon name="arrow_forward" /></Link></div>
     <div className={styles.cityList}>
       {state.loading ? <p role="status" className={styles.muted}>Loading listing locations…</p> : state.locations.length ? state.locations.map(l => <Link key={`${l.city}:${l.state}`} href={propertyHref({ city: l.city })} className={styles.cityCard}><span className={styles.cityIcon}><Icon name="location_city" /></span><span><strong>{l.city}</strong><small>{l.state} · {l.count} mapped {l.count === 1 ? "listing" : "listings"}</small></span><Icon name="arrow_outward" /></Link>) : <div className={styles.cityCard}><span className={styles.cityIcon}><Icon name="map" /></span><span><strong>{state.error ? "Location suggestions unavailable" : "Discover available locations"}</strong><small>Browse the property catalogue to explore available locations.</small></span></div>}
