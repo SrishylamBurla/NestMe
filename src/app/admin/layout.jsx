@@ -40,6 +40,9 @@ export default function AdminLayout({ children }) {
       icon: UserCheck,
     },
     {
+      link: "/admin/property-quality", label: "Listing quality", icon: UserCheck,
+    },
+    {
       link: "/admin/properties",
       label: "Properties",
       icon: Building2,

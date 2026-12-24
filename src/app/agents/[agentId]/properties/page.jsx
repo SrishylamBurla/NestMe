@@ -1,4 +1,5 @@
 "use client";
+import { OwnerQuality } from "@/components/ListingQuality";
 
 import { useState, useMemo } from "react";
 import { skipToken } from "@reduxjs/toolkit/query";
@@ -152,10 +153,10 @@ export default function AgentPropertiesPage() {
         {processedProperties.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
             {processedProperties.map((property) => (
-              <AgentPropertyCard
-                key={property._id}
-                property={property}
-              />
+              <div key={property._id} className="flex min-w-0 flex-col gap-2">
+                <AgentPropertyCard property={property}/>
+                {String(property.owner?._id||property.owner)===String(user?._id)&&<OwnerQuality property={property}/>}
+              </div>
             ))}
           </div>
         )}

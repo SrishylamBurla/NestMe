@@ -76,7 +76,7 @@ test("failed logout does not navigate or falsely clear the session", async () =>
 });
 test("release wiring: direct list link, scoped quota route and one discard dialog", () => {
   const read = name => readFileSync(new URL("../"+name,import.meta.url),"utf8");
-  assert.match(read("src/app/page.js"), /href="\/add-property" className=\{styles\.navPost\}/);
+  assert.match(read("src/app/HomeClient.jsx"), /href="\/add-property" className=\{styles\.navPost\}/);
   assert.match(read("src/app/api/properties/listing-access/route.js"), /protectedRoute/);
   assert.match(read("src/app/api/properties/listing-access/route.js"), /countDocuments\(\{ owner: user\._id \}\)/);
   const form = read("src/app/add-property/page.jsx");

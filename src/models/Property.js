@@ -114,6 +114,9 @@ const propertySchema = new mongoose.Schema(
 
     /* ---------------- META ---------------- */
   
+    listingVerifiedAt: Date,
+    availabilityConfirmedAt: Date,
+    qualityRevision: {type:Number,default:0},
     viewsCount: { type: Number, default: 0 },
     leadsCount: { type: Number, default: 0 },
     isFeatured: { type: Boolean, default: false },
@@ -122,6 +125,7 @@ const propertySchema = new mongoose.Schema(
 );
 
 /* -------- INDEXES -------- */
+propertySchema.index({city:1,state:1,address:1,propertyType:1,areaSqFt:1,beds:1},{collation:{locale:"en",strength:2}});
 propertySchema.index({owner:1,createdAt:-1});
 propertySchema.index({agent:1,createdAt:-1});
 propertySchema.index({approvalStatus:1,listingStatus:1,listingType:1,propertyType:1,city:1,createdAt:-1});

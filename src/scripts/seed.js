@@ -156,7 +156,7 @@ const properties = await Property.insertMany([
     title: "Fully Furnished IT Office Space",
     description: "Plug & play office inside Hinjewadi IT Park.",
     listingType: "rent",
-    propertyType: "office",
+    propertyType: "commercial",
     priceLabel: "₹ 2.5 L / month",
     priceValue: 250000,
     city: "Pune",

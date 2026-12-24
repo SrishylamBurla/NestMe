@@ -1,4 +1,5 @@
 "use client";
+import { OwnerQuality } from "@/components/ListingQuality";
 
 import { useState, useMemo } from "react";
 import { useGetMyPropertiesQuery } from "@/store/services/authApi";
@@ -144,7 +145,7 @@ export default function MyPropertiesPage() {
         {/* ================= GRID ================= */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
           {processedProperties.map((p) => (
-            <UserPropertyCard key={p._id} property={p} />
+            <div key={p._id} className="flex min-w-0 flex-col gap-2"><UserPropertyCard property={p}/><OwnerQuality property={p}/></div>
           ))}
         </div>
       </div>

@@ -9,6 +9,7 @@ import { Providers } from "./Providers";
 
 export const metadata = {
   title: "NestMe",
+  robots: { index: false, follow: false },
   description: "Find your perfect home",
   manifest: "/manifest.json",
   icons: {

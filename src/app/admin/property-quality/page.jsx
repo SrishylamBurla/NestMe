@@ -1,15 +1,315 @@
 "use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useGetAdminPropertiesQuery } from "@/store/services/AdminPropertiesApi";
+import { isValidLocation } from "@/lib/propertyValidation";
 import { useAuth } from "@/hooks/useAuth";
-import { isValidLocation, parsePriceLabel } from "@/lib/propertyValidation";
-export default function PropertyQuality(){
-  const {user,isLoading:authLoading}=useAuth();
-  const {data,isLoading,isError,refetch}=useGetAdminPropertiesQuery(undefined,{skip:user?.role!=="admin"});
-  if(authLoading)return <p className="p-6">Checking access…</p>;
-  if(user?.role!=="admin")return <p className="p-6">Administrator access required.</p>;
-  const properties=data?.properties||[];
-  const issues=p=>{const out=[];if(!isValidLocation(p.location))out.push("Missing or invalid map coordinates");const parsed=parsePriceLabel(p.priceLabel);if(!(p.priceValue>0)||parsed!==null&&Math.abs(parsed-p.priceValue)>0.01)out.push("Check numeric price");return out;};
-  const flagged=properties.filter(p=>issues(p).length);
-  return <main className="p-4 sm:p-6 max-w-6xl mx-auto space-y-4"><Link href="/admin/properties" className="text-sm font-semibold text-teal-700">← Properties</Link><div className="flex justify-between items-center gap-3"><h1 className="text-2xl font-bold">Property data quality</h1><button onClick={refetch} className="border rounded-lg px-3 py-2">Refresh</button></div><p className="text-sm text-slate-600">Review missing coordinates and numeric price mismatches. Valid coordinates still need verification against the actual property address. No automatic location or price changes are made.</p>{isLoading?<p>Loading…</p>:isError?<p role="alert">Unable to load properties.</p>:<><p className="font-semibold">{flagged.length} flagged of {properties.length} returned properties</p>{flagged.length===0&&<p>No automatic checks flagged a listing.</p>}<div className="grid gap-3">{flagged.map(p=><article key={p._id} className="bg-white border rounded-xl p-4 flex flex-wrap justify-between items-center gap-3"><div className="min-w-0"><h2 className="font-bold break-words">{p.title}</h2><p className="text-sm text-slate-600">{p.address}, {p.city}</p><p className="text-sm text-amber-800">{issues(p).join(" · ")}</p><p className="text-xs text-slate-500">Saved coordinates: {p.location?.lat??"missing"}, {p.location?.lng??"missing"} · Price: {p.priceLabel} / ₹{p.priceValue}</p></div><Link href={`/admin/properties/edit/${p._id}`} className="bg-slate-900 text-white rounded-lg px-4 py-2 text-sm">Review and correct</Link></article>)}</div></>}</main>;
+import { useDispatch } from "@/store/context";
+import { api } from "@/store/api";
+
+const endpoint = "/api/admin/property-quality";
+const btn =
+  "rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:border-teal-600 disabled:opacity-50";
+const primary =
+  "rounded-lg bg-teal-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50";
+async function request(url, options = {}) {
+  const response = await fetch(url, { cache: "no-store", ...options });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data)
+    throw new Error(data?.message || "Unable to load reviews. Try again.");
+  return data;
+}
+
+export default function PropertyQuality() {
+  const { user, isLoading } = useAuth();
+  if (isLoading && !user) return <p className="p-6">Checking access…</p>;
+  if (user?.role !== "admin")
+    return <p className="p-6">Administrator access required.</p>;
+  return <Queue key={user._id} />;
+}
+
+function Queue() {
+  const [view, setView] = useState("listings");
+  const [history, setHistory] = useState([""]);
+  const [page, setPage] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [working, setWorking] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [filter, setFilter] = useState("all");
+  const dispatch = useDispatch();
+  const reports = view === "reports";
+  const before = history.at(-1);
+  useEffect(() => {
+    const controller = new AbortController();
+    request(endpoint + "?" + new URLSearchParams({ view, before }), {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) setPage(data);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
+  }, [view, before, refresh]);
+
+  function reload(stack = history) {
+    setPage(null);
+    setError("");
+    setHistory(stack);
+    setRefresh((v) => v + 1);
+  }
+  async function act(id, action, revision) {
+    if (
+      action === "verify" &&
+      !window.confirm(
+        "Have you checked the photos, price, address and map pin? This will show a public verification badge.",
+      )
+    )
+      return;
+    setWorking(true);
+    setError("");
+    setNotice("");
+    try {
+      await request(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, action, revision }),
+      });
+      dispatch(api.util.invalidateTags(["Property"]));
+      setNotice(
+        {
+          verify: "Listing verified.",
+          revoke: "Badge removed.",
+          resolved: "Report resolved.",
+          dismissed: "Report dismissed.",
+        }[action],
+      );
+      reload(reports && page.items.length === 1 ? [""] : history);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setWorking(false);
+    }
+  }
+  const items = (page?.items || []).filter(
+    ({ property: p, similar }) =>
+      reports ||
+      filter === "all" ||
+      (filter === "duplicates"
+        ? similar.length
+        : filter === "stale"
+          ? p.due
+          : p.issues.length),
+  );
+  return (
+    <main className="mx-auto max-w-5xl space-y-5 p-4 text-slate-800 sm:p-7">
+      <header className="rounded-2xl bg-gradient-to-br from-slate-900 to-teal-900 p-5 text-white sm:p-7">
+        <Link href="/admin/properties" className="text-sm text-teal-100">
+          ← All properties
+        </Link>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight">
+          Listing quality
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-teal-50">
+          Review listing details before awarding a badge. Scores measure
+          completeness. Confirm each address and map pin manually.
+        </p>
+      </header>
+      <div className="flex flex-wrap items-center gap-2">
+        {["listings", "reports"].map((v) => (
+          <button
+            key={v}
+            disabled={working}
+            aria-pressed={view === v}
+            className={view === v ? primary : btn}
+            onClick={() => {
+              setView(v);
+              setNotice("");
+              setFilter("all");
+              reload([""]);
+            }}
+          >
+            {v === "reports"
+              ? "Open reports" + (page ? " (" + page.open + ")" : "")
+              : "Listings"}
+          </button>
+        ))}
+        <button className={btn} disabled={working} onClick={() => reload()}>
+          Refresh
+        </button>
+        {!reports && (
+          <select
+            className={btn}
+            aria-label="Filter this page"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="all">All on this page</option>
+            <option value="issues">Needs improvement</option>
+            <option value="duplicates">Possible duplicates</option>
+            <option value="stale">Confirmation due</option>
+          </select>
+        )}
+      </div>
+      <p className="text-sm text-slate-600">
+        {reports
+          ? "Review the listing and take any necessary action in Properties before closing the report. Closing a report leaves the listing unchanged."
+          : "Filters apply to this page. Matches across the catalogue share an address, type, area and bedroom count. Distinct units can match."}
+      </p>
+      {notice && (
+        <p role="status" className="text-teal-800">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      )}
+      {!page && !error && <p>Loading…</p>}
+      {page && !items.length && (
+        <p>
+          {reports
+            ? "No open reports on this page."
+            : "No listings match on this page."}
+        </p>
+      )}
+      {items.map(({ _id, property: p, reason, detail, similar, createdAt }) => (
+        <article
+          key={_id}
+          className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm shadow-sm"
+        >
+          {reports && (
+            <div className="rounded-xl bg-amber-50 p-3 text-amber-950">
+              <strong>{reason}</strong> ·{" "}
+              {new Date(createdAt).toLocaleDateString("en-IN")}
+              <p className="break-words">{detail}</p>
+            </div>
+          )}
+          {p ? (
+            <>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div>
+                  <h2 className="break-words text-lg font-bold">{p.title}</h2>
+                  <p>
+                    {[p.address, p.city, p.state].filter(Boolean).join(", ")}
+                  </p>
+                </div>
+                <strong className="text-lg text-teal-800">{p.score}/100</strong>
+              </div>
+              <p className="capitalize">
+                {p.propertyType} · {p.listingType} · {p.approvalStatus} ·{" "}
+                {p.listingStatus}
+                {p.listingVerifiedAt ? " · Verified" : ""}
+              </p>
+              <p className="break-words text-slate-600">
+                Price label {p.priceLabel || "—"} · ₹{p.priceValue ?? "—"} · Pin{" "}
+                {p.location?.lat ?? "—"}, {p.location?.lng ?? "—"}
+              </p>
+              {p.due && (
+                <p className="text-amber-800">Availability confirmation due</p>
+              )}
+              {!!p.issues.length && (
+                <p className="text-amber-900">{p.issues.join(" · ")}</p>
+              )}
+              {!!similar?.length && (
+                <div className="rounded-lg bg-amber-50 p-3">
+                  Possible duplicates
+                  {similar.map((m) => (
+                    <Link
+                      className="block break-words underline"
+                      key={m._id}
+                      href={"/admin/properties/" + m._id}
+                    >
+                      {m.title} · {m._id.slice(-6)}
+                    </Link>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Link className={btn} href={"/admin/properties/" + p._id}>
+                  Inspect
+                </Link>
+                {isValidLocation(p.location) && (
+                  <a
+                    className={btn}
+                    href={
+                      "https://www.openstreetmap.org/?mlat=" +
+                      Number(p.location.lat) +
+                      "&mlon=" +
+                      Number(p.location.lng) +
+                      "#map=18/" +
+                      Number(p.location.lat) +
+                      "/" +
+                      Number(p.location.lng)
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Check pin ↗
+                  </a>
+                )}
+                <Link className={btn} href={"/admin/properties/edit/" + p._id}>
+                  Edit
+                </Link>
+                {(p.listingVerifiedAt || p.canVerify) && (
+                  <button
+                    disabled={working}
+                    className={primary}
+                    onClick={() =>
+                      act(
+                        p._id,
+                        p.listingVerifiedAt ? "revoke" : "verify",
+                        p.qualityRevision,
+                      )
+                    }
+                  >
+                    {p.listingVerifiedAt ? "Remove badge" : "Verify listing"}
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <p>Listing removed</p>
+          )}
+          {reports && (
+            <div className="flex gap-2 border-t pt-3">
+              <button
+                className={primary}
+                disabled={working}
+                onClick={() => act(_id, "resolved")}
+              >
+                Mark resolved
+              </button>
+              <button
+                className={btn}
+                disabled={working}
+                onClick={() => act(_id, "dismissed")}
+              >
+                Dismiss report
+              </button>
+            </div>
+          )}
+        </article>
+      ))}
+      <footer className="flex items-center gap-3">
+        <button
+          className={btn}
+          disabled={working || history.length === 1}
+          onClick={() => reload(history.slice(0, -1))}
+        >
+          Previous
+        </button>
+        Page {history.length}
+        <button
+          className={btn}
+          disabled={working || !page?.next}
+          onClick={() => reload([...history, page.next])}
+        >
+          Next
+        </button>
+      </footer>
+    </main>
+  );
 }

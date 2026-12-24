@@ -33,7 +33,9 @@ function harness(){
 
 test("both review routes suppress repeats and link rejection to the owner workspace",async()=>{
   const {deps,stored,sent}=harness();
-  const row={_id:id,owner:"owner",title:"Home",approvalStatus:"pending",save:async()=>{}};
+  const row={_id:id,owner:"owner",title:"Home",approvalStatus:"pending",qualityRevision:0,listingVerifiedAt:new Date(),
+    markModified(field){assert.equal(field,"listingVerifiedAt");},
+    $inc(field,amount){this[field]+=amount;},save:async()=>{}};
   deps.Property={findById:()=>({session:async()=>row})};
   const review=load("lib/propertyReview","propertyReview",deps);
   const ctx={params:{id}};
@@ -41,6 +43,8 @@ test("both review routes suppress repeats and link rejection to the owner worksp
   await review("approvalStatus")({approvalStatus:"approved"},ctx);
   await review("approvalStatus")({approvalStatus:"rejected",rejectionReason:"Fix address"},ctx);
   await review("approvalStatus")({approvalStatus:"pending"},ctx);
+  assert.equal(row.qualityRevision,3);
+  assert.equal(row.listingVerifiedAt,null);
   assert.deepEqual(stored.map(n=>n.type),["property-approved","property-rejected","property-pending"]);
   assert.deepEqual(stored.map(notificationDestination),["/properties/"+id,"/my-properties","/my-properties"]);
   assert.match(stored[1].message,/Fix address/);

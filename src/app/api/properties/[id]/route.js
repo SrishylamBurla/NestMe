@@ -200,7 +200,15 @@ export async function PUT(req, context) {
     // 💾 SAVE
     // ==============================
 
+    if (body.listingStatus !== property.listingStatus || body.address !== property.address ||
+        body.city !== property.city || body.state !== property.state || body.listingType !== property.listingType) {
+      property.availabilityConfirmedAt = null;
+      property.markModified("availabilityConfirmedAt");
+    }
     Object.assign(property, body);
+    property.listingVerifiedAt = null;
+    property.markModified("listingVerifiedAt");
+    property.$inc("qualityRevision", 1);
 
     await property.save();
     committed = true;

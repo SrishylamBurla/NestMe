@@ -43,6 +43,9 @@ export function propertyReview(field) {
       if (property.approvalStatus === status && (property.rejectionReason || "") === rejection)
         return { property };
       property.approvalStatus = status;
+      property.listingVerifiedAt = null;
+      property.markModified("listingVerifiedAt");
+      property.$inc("qualityRevision", 1);
       property.rejectionReason = rejection;
       await property.save({session});
       const note = reviewEvent(property, new mongoose.Types.ObjectId());

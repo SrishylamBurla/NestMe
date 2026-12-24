@@ -51,7 +51,9 @@ export default function Header() {
       <div className={styles.inner}>
         <Link className={styles.brand} href="/" aria-label="NestMe home">
           <Image src="/splashlogo.png" alt="" width={44} height={44} priority />
-          <span>NestMe<span className={styles.brandDot}>.</span></span>
+          <span>NestMe
+            {/* <span className={styles.brandDot}>.</span> */}
+            </span>
         </Link>
         <nav className={styles.actions} aria-label="Account and discovery">
           <Link href="/rental-finder" className={styles.aiLink} aria-label="AI Rental Income Finder">

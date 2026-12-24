@@ -28,7 +28,7 @@ export const PUT = protectedRoute(async (req, { params }, user) => {
       { _id: id, $or: [{ owner: user._id }, { agent: user.agentProfileId }] } :
       { _id: id, owner: user._id };
   if (user.role !== "admin") Object.assign(update, { approvalStatus: "pending", rejectionReason: "" });
-  const media = await Property.findOneAndUpdate(access, { $set: update }, {
+  const media = await Property.findOneAndUpdate(access, { $set: { ...update, listingVerifiedAt: null }, $inc: { qualityRevision: 1 } }, {
     returnDocument: "after", runValidators: true,
   }).select(fields.join(" ") + " approvalStatus").lean().maxTimeMS(8000);
   return media ? json({ success: true, media }) : json({ message: "Property not found" }, 404);
