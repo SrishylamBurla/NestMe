@@ -1,0 +1,119 @@
+export function launchProblems(env) {
+  const issues = [];
+  const required = [
+    "EMAIL_USER",
+    "EMAIL_PASS",
+    "CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET",
+    "FIREBASE_PROJECT_ID",
+    "FIREBASE_CLIENT_EMAIL",
+    "FIREBASE_PRIVATE_KEY",
+  ];
+  for (const key of required)
+    if (!env[key]?.trim()) issues.push(key + " is missing");
+  if (
+    (env.CRON_SECRET?.trim().length || 0) < 24 ||
+    env.CRON_SECRET !== env.CRON_SECRET?.trim()
+  )
+    issues.push(
+      "Set CRON_SECRET to at least 24 characters without surrounding whitespace",
+    );
+  if (env.CRON_SECRET && env.CRON_SECRET === env.JWT_SECRET)
+    issues.push("Use a separate CRON_SECRET");
+  if (!/^rzp_live_\w+$/.test(env.RAZORPAY_KEY_ID || ""))
+    issues.push("Check Razorpay live mode");
+  if (env.STRIPE_SECRET_KEY || env.STRIPE_WEBHOOK_SECRET) {
+    if (
+      !/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "") ||
+      !env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_")
+    )
+      issues.push("Check optional Stripe live mode and webhook configuration");
+  }
+  if (env.NESTME_NOINDEX === "true") issues.push("Public indexing disabled");
+  if (env.NESTME_JOB_MAX_AGE_HOURS !== undefined) {
+    const v = Number(env.NESTME_JOB_MAX_AGE_HOURS);
+    if (!(v >= 0.05 && v <= 168))
+      issues.push("NESTME_JOB_MAX_AGE_HOURS must be between 0.05 and 168");
+  }
+  try {
+    const app = new URL(env.NEXT_PUBLIC_APP_URL);
+    const site = new URL(env.NESTME_SITE_URL || "https://www.nestme.in");
+    if (
+      [app, site].some(
+        (u) =>
+          u.protocol !== "https:" ||
+          u.username ||
+          u.password ||
+          u.pathname !== "/" ||
+          u.search ||
+          u.hash ||
+          ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname),
+      ) ||
+      app.origin !== site.origin
+    )
+      throw Error();
+  } catch {
+    issues.push(
+      "Use matching public HTTPS origins for NEXT_PUBLIC_APP_URL and NESTME_SITE_URL",
+    );
+  }
+  for (const [key, value] of Object.entries(env)) {
+    if (!key.startsWith("NEXT_PUBLIC_") || !value) continue;
+    if (
+      /SECRET|PRIVATE_KEY|PASSWORD|MONGO_URI|EMAIL_PASS|ACCESS_TOKEN|OPENAI_API_KEY/i.test(
+        key,
+      )
+    )
+      issues.push("Remove server-only value from " + key);
+  }
+  return issues;
+}
+export function missingIndexes(indexes) {
+  const requirements = [
+    ["paymentorders", "paymentKey", (i) => i.unique && i.sparse],
+    ["apiratelimits", "expiresAt", (i) => i.expireAfterSeconds === 0],
+    ["alertprofiles", "user", (i) => i.unique],
+    ["savedsearches", "user,slot", (i) => i.unique],
+    ["shortlists", "user,slot", (i) => i.unique],
+    [
+      "listingreports",
+      "property,reporter",
+      (i) => i.unique && i.partialFilterExpression?.status === "open",
+    ],
+    [
+      "notifications",
+      "user,alertKey",
+      (i) =>
+        i.unique &&
+        ["string", 2].includes(i.partialFilterExpression?.alertKey?.$type),
+    ],
+    [
+      "sitevisits",
+      "host,startsAt",
+      (i) => i.unique && i.partialFilterExpression?.status === "confirmed",
+    ],
+    [
+      "sitevisits",
+      "buyer,startsAt",
+      (i) => i.unique && i.partialFilterExpression?.status === "confirmed",
+    ],
+    ["renewaldeliveries", "state,dueAt", () => true],
+    [
+      "renewaldeliveries",
+      "createdAt",
+      (i) => i.expireAfterSeconds === 90 * 86400,
+    ],
+  ];
+  return requirements
+    .filter(
+      ([name, keys, match]) =>
+        !(indexes[name] || []).some(
+          (i) =>
+            Object.keys(i.key).join(",") === keys &&
+            Object.values(i.key).every((v) => v === 1) &&
+            match(i),
+        ),
+    )
+    .map(([name, keys]) => name + " (" + keys + ")");
+}

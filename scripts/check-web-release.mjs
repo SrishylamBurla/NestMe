@@ -42,4 +42,23 @@ await check("/robots.txt", async (r) => /user-agent:/i.test(await r.text()));
 await check("/sitemap.xml", async (r) =>
   /<(urlset|sitemapindex)\b/.test(await r.text()),
 );
+await check(
+  "/api/health",
+  async (r) =>
+    r.headers.get("cache-control")?.includes("no-store") &&
+    (await r.json()).status === "ok",
+);
+for (const path of ["/api/admin/operations", "/api/admin/property-quality"]) {
+  try {
+    const r = await fetch(site + path, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (r.status !== 401) throw Error("Expected 401, got " + r.status);
+    console.log("PASS", path, "requires sign-in");
+  } catch (e) {
+    failures++;
+    console.error("CHECK", path, e.message);
+  }
+}
 if (failures) process.exitCode = 1;

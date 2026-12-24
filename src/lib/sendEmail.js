@@ -20,7 +20,7 @@ export const sendEmail = async ({ to, subject, html }) => {
       html,
     });
   } catch (error) {
-    console.error("EMAIL ERROR:", error);
+    console.error("EMAIL ERROR:", error.code, error.responseCode);
     throw new Error("Email failed to send");
   }
 };

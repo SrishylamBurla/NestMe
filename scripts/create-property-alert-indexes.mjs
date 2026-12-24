@@ -11,7 +11,7 @@ dotenv.config({path:".env",quiet:true});
 const uri=process.env.MONGO_URI;
 if(!uri) throw new Error("Configure MONGO_URI before creating indexes.");
 try {
-  await mongoose.connect(uri,{dbName:"irealestate",serverSelectionTimeoutMS:5000});
+  await mongoose.connect(uri,{dbName:process.env.MONGO_DB_NAME||"irealestate",autoIndex:false,autoCreate:false,serverSelectionTimeoutMS:5000});
   // createIndexes adds indexes; never use syncIndexes here (it can drop unrelated indexes).
   for(const Model of [SavedSearch,AlertProfile,Notification,Shortlist,SiteVisit,Property]) {
     await Model.createIndexes();

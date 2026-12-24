@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const routes = [
+  "/api/health", "/api/admin/operations", "/api/cron/property-alerts", "/api/cron/subscription-reminders",
   "/api/auth/logout",
   "/api/notifications",
   "/api/notifications/unread-count",

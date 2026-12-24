@@ -1,13 +1,16 @@
+import { launchProblems, missingIndexes } from "./launch-checks.mjs";
 import { adminKey } from "../src/lib/securityPolicy.js";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 dotenv.config({path:".env.local",quiet:true});
 dotenv.config({quiet:true});
-const missing=[];
+const launch=process.argv.includes("--launch");
+const missing=launch?launchProblems(process.env):[];
+if(launch&&!process.argv.includes("--db"))missing.push("Use --launch with --db to verify the target database");
 for(const key of ["MONGO_URI","JWT_SECRET","NEXT_PUBLIC_APP_URL","RAZORPAY_KEY_ID","RAZORPAY_KEY_SECRET","NEXT_PUBLIC_RAZORPAY_KEY_ID","RAZORPAY_WEBHOOK_SECRET"]){
- if(!process.env[key])missing.push(key);
+ if(!process.env[key]?.trim())missing.push(key);
 }
-if(process.env.JWT_SECRET && process.env.JWT_SECRET.length<32)missing.push("JWT_SECRET (use a strong secret of at least 32 characters)");
+if(process.env.JWT_SECRET && process.env.JWT_SECRET.trim().length<32)missing.push("JWT_SECRET (use a strong secret of at least 32 characters)");
 if(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_ID!==process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID)missing.push("Razorpay public/server key IDs must match");
 console.log("Required environment:",missing.length?"MISSING / INVALID: "+missing.join(", "):"present");
 for(const [label,keys] of [
@@ -26,7 +29,8 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   const hello=await db.admin().command({hello:1});
   console.log("Transaction-capable MongoDB topology:",!!(hello.setName||hello.msg==="isdbgrid"));
   if(!hello.setName&&hello.msg!=="isdbgrid")blocked=true;
-  const admins=await db.collection("users").find({role:"admin",accountStatus:{$ne:"deleted"}},{projection:{_id:1,email:1,isVerified:1}}).toArray();
+  const admins=await db.collection("users").find({role:"admin",accountStatus:{$nin:["deleted","suspended"]}},{projection:{_id:1,email:1,isVerified:1}}).toArray();
+  if(launch&&!admins.length){console.error("No active administrator found");blocked=true;}
   const adminCount=admins.filter(a=>!a.email||!a.isVerified).length;
   const missingFactors=admins.filter(a=>!adminKey(a._id)).length;
   console.log("Administrators without authenticator configuration:",missingFactors);
@@ -36,7 +40,17 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   console.log("Active subscriptions without a recorded payment ID requiring reconciliation:",legacy);
   const possibleDuplicates=await db.collection("agentprofiles").aggregate([{$group:{_id:"$user",count:{$sum:1}}},{$match:{count:{$gt:1}}},{$count:"groups"}]).toArray();
   console.log("Duplicate agent-profile groups:",possibleDuplicates[0]?.groups||0);
+  if(launch&&(legacy||possibleDuplicates[0]?.groups))blocked=true;
   const collections=await db.listCollections({}, {nameOnly:true}).toArray();
+  if(launch){
+    const indexes={};
+    for(const name of ["paymentorders","apiratelimits","alertprofiles","savedsearches","shortlists","listingreports","notifications","sitevisits","renewaldeliveries"]){
+      indexes[name]=collections.some(c=>c.name===name)?await db.collection(name).indexes():[];
+    }
+    const gaps=missingIndexes(indexes);
+    console.log("Launch indexes:",gaps.length?gaps.join("; "):"present");
+    if(gaps.length)blocked=true;
+  }
   const userIndexes=await db.collection("users").indexes();
   for (const key of ["email","phone","googleId"]) {
     const ok=userIndexes.some(i=>i.unique && Object.keys(i.key).length===1 && i.key[key]===1);
@@ -52,9 +66,9 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   const orderCollection=collections.some(c=>c.name==="paymentorders");
   if(orderCollection){
     const indexes=await db.collection("paymentorders").indexes();
-    const paymentUnique=indexes.some(x=>x.unique&&x.key.paymentKey===1);
+    const paymentUnique=indexes.some(x=>x.unique&&x.key.paymentKey===1&&Object.keys(x.key).length===1);
     console.log("Unique payment key index:",paymentUnique?"present":"MISSING");if(!paymentUnique)blocked=true;
-  }else console.log("PaymentOrder collection not created yet. Build required indexes before accepting payments.");
+  }else {console.log("PaymentOrder collection missing. Run prepare:indexes before accepting payments.");blocked=true;}
   const securityIndexes=collections.some(c=>c.name==="securityevents")?await db.collection("securityevents").indexes():[];
   const securityTTL=securityIndexes.some(i=>i.key.expiresAt===1&&i.expireAfterSeconds===0);
   console.log("Security activity expiry index:",securityTTL?"present":"MISSING");

@@ -14,7 +14,7 @@ export function matchSearch(criteria, limit=MAX_TRACKED+1) {
   return Property.find(query).select(fields).sort(sort).limit(limit).lean().maxTimeMS(3000);
 }
 export async function ensureAlertProfile(user) {
-  try { return await AlertProfile.findOneAndUpdate({user},{$setOnInsert:{user,nextCheckAt:new Date()}},{upsert:true,new:true,setDefaultsOnInsert:true}); }
+  try { return await AlertProfile.findOneAndUpdate({user},{$setOnInsert:{user,nextCheckAt:new Date()}},{upsert:true,returnDocument:"after",setDefaultsOnInsert:true}); }
   catch(e) { if(e.code===11000) return AlertProfile.findOne({user}); throw e; }
 }
 async function emit(user, events, searchName) {
@@ -33,7 +33,7 @@ export async function checkAlerts({user=null,manual=false}={}) {
   const now=new Date(), token=randomUUID();
   const unlocked={$or:[{lockUntil:{$exists:false}},{lockUntil:null},{lockUntil:{$lte:now}}]};
   const filter={...unlocked,...(user?{user}:{}),...(manual?{$and:[{$or:[{lastCheckedAt:{$exists:false}},{lastCheckedAt:null},{lastCheckedAt:{$lte:new Date(now.getTime()-60000)}}]}]}:{nextCheckAt:{$lte:now}})};
-  const profile=await AlertProfile.findOneAndUpdate(filter,{$set:{lockToken:token,lockUntil:new Date(now.getTime()+120000)}},{new:true,sort:{nextCheckAt:1}}).lean();
+  const profile=await AlertProfile.findOneAndUpdate(filter,{$set:{lockToken:token,lockUntil:new Date(now.getTime()+120000)}},{returnDocument:"after",sort:{nextCheckAt:1}}).lean();
   if(!profile) return {checked:false};
   let completed=false;
   try {

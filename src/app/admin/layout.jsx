@@ -30,6 +30,9 @@ export default function AdminLayout({ children }) {
       icon: LayoutDashboard,
     },
     {
+      link: "/admin/operations", label: "Operations", icon: BarChart3,
+    },
+    {
       link: "/admin/users",
       label: "Users",
       icon: Users,
