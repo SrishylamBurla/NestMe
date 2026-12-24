@@ -1,0 +1,42 @@
+irealestate@0.1.0 /Users/srishylam/Desktop/nestme
+├─┬ @react-google-maps/api@2.20.8
+│ ├── react-dom@19.2.3 deduped
+│ └── react@19.2.3 deduped
+├─┬ @reduxjs/toolkit@2.12.0
+│ ├── react-redux@9.3.0 deduped
+│ └── react@19.2.3 deduped
+├─┬ lucide-react@1.23.0
+│ └── react@19.2.3 deduped
+├─┬ maplibre-gl@6.23.0
+│ └─┬ zustand@5.1.0
+│   └── react@19.2.3 deduped
+├─┬ next@15.5.20
+│ ├── react-dom@19.2.3 deduped
+│ ├── react@19.2.3 deduped
+│ └─┬ styled-jsx@5.1.6
+│   └── react@19.2.3 deduped
+├─┬ react-dom@19.2.3
+│ └── react@19.2.3 deduped
+├─┬ react-hot-toast@2.6.0
+│ ├── react-dom@19.2.3 deduped
+│ └── react@19.2.3 deduped
+├─┬ react-leaflet@5.0.0
+│ ├─┬ @react-leaflet/core@3.0.0
+│ │ ├── react-dom@19.2.3 deduped
+│ │ └── react@19.2.3 deduped
+│ ├── react-dom@19.2.3 deduped
+│ └── react@19.2.3 deduped
+├─┬ react-redux@9.3.0
+│ ├── react@19.2.3 deduped
+│ └─┬ use-sync-external-store@1.6.0
+│   └── react@19.2.3 deduped
+├── react@19.2.3
+├─┬ recharts@3.9.2
+│ ├── @reduxjs/toolkit@2.12.0 deduped
+│ ├── react-dom@19.2.3 deduped
+│ ├── react-redux@9.3.0 deduped
+│ └── react@19.2.3 deduped
+└─┬ styled-components@6.4.3
+  ├── react-dom@19.2.3 deduped
+  └── react@19.2.3 deduped
+

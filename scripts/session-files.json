@@ -1,0 +1,18 @@
+{
+  "src/app/Providers.jsx": "38a10eb82c6ef172b37304dff16fc308637ae2c43146f216bb026ff7bc2e90f3",
+  "src/app/layout.js": "f591e7c6abb1ca897382ed4e5f435f87f18dc6bd844d0ed0ae371b5927e8a1fd",
+  "src/app/login/page.js": "014be7376779c4e0b9b483111125aaf22cb626b26f7aca08cfc222335c539fd6",
+  "src/context/SocketProvider.js": "0d78caf3b6170f4e62a2cd6756ee243ec0c332a0550920cc7d652801e484b05f",
+  "src/hooks/useSignOut.js": "5f5ec57879ecaeb20c572c41a6fed47c0fd53765deeca8e8d6408e9edc771e09",
+  "src/store/api.js": "63c2b180114879e2b8fcbece5e74a0cc2b2379fe3b0a999e912b60a6d46bf636",
+  "src/store/context.js": "0fc404daa56c215d92d4c54409ea7df7c8ffcb1ca14e785dd8fb73633e4718e4",
+  "src/store/store.js": "3318247287a32da926eded6a3bb86a311292293551df46dcf2feb0b761a4f9ce",
+  "tests/reduxProvider.test.mjs": "cc13ff6cf50dd255bf72ebb0f76331f5c3908866aee25e9b7f1450fb03773b04",
+  "src/app/register/page.jsx": "5e474942451417c492f66a966c47784944fa30c3caddb915420255be11cb89e9",
+  "src/lib/readAuthResponse.js": "b1f24b45c1b0b79c3f564cf1e0db4f8ea9687181bcbed267c0333d074e9144f9",
+  "src/components/AuthProvider.jsx": "b267192930770e1c7e4173470f8555836af1b32936acf56ffe9eaa2dab065786",
+  "src/hooks/useAuth.js": "8efde4723050a05db7946e4b45ee2c82eb9afd67fe1bcbaae722ac709e49dfc1",
+  "src/app/saved-searches/page.jsx": "4fcaa54769944ac6cb0f7f74460d81c50ab1d467c35746a95fddd561a1bbb30c",
+  "tests/authSession.test.mjs": "557441050455697f85adfb1e031d45003d4400f9cbcc6c1824545cbc00c5cc98",
+  "scripts/check-session-build.mjs": "9ab5bd71f7c30c87860fb827f55f8310731282becba34dd642a8c7ed5cb39160"
+}

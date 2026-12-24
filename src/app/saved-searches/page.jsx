@@ -35,13 +35,16 @@ function SearchRow({search,onUpdate,onDelete,busy}){
   </article>;
 }
 export default function SavedSearchesPage() {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, isError: authError, refetch } = useAuth();
   const userId = user?._id;
   return <main className="min-h-screen bg-slate-50 px-4 py-6 text-slate-900">
     <div className="mx-auto max-w-6xl space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3"><div><Link href="/" className="text-sm text-teal-700">← NestMe home</Link><h1 className="text-2xl font-bold">Saved searches & alerts</h1><p className="text-sm text-slate-500">Keep track of the properties that matter to you.</p></div><div className="flex flex-wrap gap-2"><Link href="/saved" className={button}>Favourites</Link><Link href="/explore" className="rounded-lg bg-teal-700 px-4 py-2 text-white text-sm font-semibold">Explore properties</Link></div></header>
       {authLoading && <p role="status">Loading account…</p>}
-      {!authLoading && !userId && <div className="rounded-xl border bg-white p-5">Please <Link href="/login" className="text-teal-700 underline">sign in</Link> to manage your searches.</div>}
+      {!authLoading && authError && <p role="alert" className="rounded-xl bg-white p-5">
+        Unable to check your account. <button className={button} onClick={() => refetch()}>Try again</button>
+      </p>}
+      {!authLoading && !authError && !userId && <div className="rounded-xl border bg-white p-5">Please <Link href="/login" className="text-teal-700 underline">sign in</Link> to manage your searches.</div>}
       {userId && <SavedSearchContent key={String(userId)} hidden={authLoading}/>}
     </div>
   </main>;
