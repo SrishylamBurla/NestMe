@@ -153,7 +153,7 @@ export default function EditPropertyPage() {
                 <Select
                   label="Property Type"
                   value={form.propertyType}
-                  options={["apartment", "villa", "plot", "office"]}
+                  options={["apartment", "villa", "plot", "commercial"]}
                   onChange={(e) => update("propertyType", e.target.value)}
                 />
                 <Select

@@ -23,7 +23,7 @@ export default function FilterSidebar({ filters, setFilters }) {
       </FilterSection>
 
       <FilterSection title="Property Type">
-        {["apartment", "villa", "plot", "office"].map((t) => (
+        {["apartment", "villa", "plot", "commercial"].map((t) => (
           <FilterChip
             key={t}
             active={filters.propertyType.includes(t)}
