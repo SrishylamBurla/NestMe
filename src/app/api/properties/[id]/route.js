@@ -1,6 +1,7 @@
+import { purposeReview } from "@/lib/propertyChecks";
 import { publicPropertyAccess } from "@/lib/securityRules";
 import { ApiError, rateLimit, readMultipart } from "@/lib/apiProtection";
-import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
+import { normalizeLocation, normalizeListingPrice, normalizeListingDetails, PropertyInputError } from "@/lib/propertyValidation";
 import { NextResponse } from "next/server";
 import Property from "@/models/Property";
 import connectDB from "@/lib/db";
@@ -71,11 +72,22 @@ export async function PUT(req, context) {
     const property = await Property.findOne(access);
     if (!property) return NextResponse.json({ message: "Property not found" }, { status: 404 });
     const formData = await readMultipart(req, 32 * 1024 * 1024);
+    const review = purposeReview({
+      title: formData.get("title") ?? property.title,
+      listingType: formData.get("listingType") ?? property.listingType,
+    });
+    if (review?.blocking) {
+      return NextResponse.json({ message: review.message, field: "title" }, { status: 400 });
+    }
+
     const location = normalizeLocation(
       formData.has("lat") ? formData.get("lat") : property.location?.lat,
       formData.has("lng") ? formData.get("lng") : property.location?.lng
     );
-    const price = normalizePrice(formData.has("priceLabel") ? formData.get("priceLabel") : property.priceLabel, formData.has("priceValue") ? formData.get("priceValue") : property.priceValue);
+    const price = normalizeListingPrice(formData.has("priceLabel") ? formData.get("priceLabel") : property.priceLabel, formData.has("priceValue") ? formData.get("priceValue") : property.priceValue);
+    const fields = Object.fromEntries(["propertyType","listingType","listingStatus","areaSqFt","beds","baths","furnishing"].map(key => [key, formData.has(key) ? formData.get(key) : property[key]]));
+    const details = normalizeListingDetails(fields, price.priceValue);
+
 
 
     // ==============================
@@ -151,37 +163,19 @@ export async function PUT(req, context) {
     // ==============================
 
     const body = {
-      title: formData.get("title"),
+      title: formData.has("title") ? formData.get("title") : property.title,
 
-      description: formData.get("description"),
-
-      propertyType: formData.get("propertyType"),
-
-      listingType: formData.get("listingType"),
-
-      listingStatus: (
-        formData.get("listingStatus") || "available"
-      ).toLowerCase(),
+      description: formData.has("description") ? formData.get("description") : property.description,
 
       ...price,
+      ...details,
+      facing: formData.has("facing") ? formData.get("facing") : property.facing,
 
-      pricePerSqFt: formData.get("pricePerSqFt"),
+      address: formData.has("address") ? formData.get("address") : property.address,
 
-      beds: Number(formData.get("beds")),
+      city: formData.has("city") ? formData.get("city") : property.city,
 
-      baths: Number(formData.get("baths")),
-
-      areaSqFt: Number(formData.get("areaSqFt")),
-
-      furnishing: formData.get("furnishing"),
-
-      facing: formData.get("facing"),
-
-      address: formData.get("address"),
-
-      city: formData.get("city"),
-
-      state: formData.get("state"),
+      state: formData.has("state") ? formData.get("state") : property.state,
 
       amenities: formData.getAll("amenities[]"),
 

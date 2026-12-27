@@ -1,3 +1,4 @@
+import {checks} from "@/lib/propertyChecks";
 import { protectedRoute, readJson, json } from "@/lib/apiProtection";
 import { validObjectId } from "@/lib/securityRules";
 import {
@@ -11,7 +12,7 @@ import ListingReport from "@/models/ListingReport";
 
 const pageSize = 30;
 const fields =
-  "title city state address areaSqFt beds listingType propertyType listingStatus approvalStatus location priceValue priceLabel description amenities images.url createdAt listingVerifiedAt availabilityConfirmedAt qualityRevision";
+  "title city state address areaSqFt beds baths listingType propertyType listingStatus approvalStatus location priceValue priceLabel description amenities images.url createdAt listingVerifiedAt availabilityConfirmedAt qualityRevision";
 function summary(p) {
   const {
     _id,
@@ -47,6 +48,8 @@ function summary(p) {
     listingVerifiedAt,
     qualityRevision,
     due: isDue(p),
+    flags:checks(p),
+    preview:(Array.isArray(p.images)?p.images:[]).map(i=>i?.url).filter(u=>typeof u==="string"&&/^https:\/\/res\.cloudinary\.com\/[a-z0-9_-]+\/image\/upload\//i.test(u)).slice(0,6),
     ...assessListing(p),
   };
 }
@@ -185,7 +188,7 @@ export const POST = protectedRoute(
       return json(
         {
           message:
-            "Check approval, availability, price, photo, address and map pin first.",
+            "Check approval, availability, price, photo, address, title, purpose and map pin first.",
         },
         409,
       );

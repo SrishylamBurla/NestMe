@@ -18,7 +18,8 @@ import PropertyLocation from "@/components/PropertyLocation";
 import PropertyAgent from "@/components/PropertyAgent";
 import SimilarProperties from "@/components/SimilarProperties";
 import { canEditMedia, ratingSummary } from "@/lib/propertyDetails";
-import { isValidLocation, parsePriceLabel } from "@/lib/propertyValidation";
+import {accurate} from "@/lib/propertyChecks";
+import { isValidLocation } from "@/lib/propertyValidation";
 
 const card="w-full min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 scroll-mt-24";
 const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
@@ -52,14 +53,13 @@ export default function PropertyDetailsPage({preview}){
   if(isLoading)return <div className="min-h-screen bg-slate-50 p-5"><div className="mx-auto max-w-7xl animate-pulse space-y-4"><div className="h-12 w-1/2 rounded-xl bg-slate-200"/><div className="h-80 rounded-2xl bg-slate-200"/><div className="h-32 rounded-2xl bg-slate-200"/></div></div>;
   if(isError||!property)return <main className="grid min-h-[65vh] place-items-center p-5"><div className="text-center"><h1 className="text-xl font-bold">Unable to load property</h1><button onClick={refetch} className="mt-3 rounded-lg border px-4 py-2">Try again</button><Link href="/explore" className="ml-3 text-teal-700">Explore properties</Link></div></main>;
   const price=Number(property.priceValue);
-  const parsed=parsePriceLabel(property.priceLabel);
-  const priceConsistent=Number.isFinite(price)&&price>0&&(parsed===null||Math.abs(parsed-price)<0.01);
+  const priceConsistent=accurate(property);
   const isSale=property.listingType==="sale";
   const mediaEditable=canEditMedia(property,user);
   const available=property.listingStatus==="available"&&property.approvalStatus==="approved";
   const locationValid=isValidLocation(property.location);
   const address=[property.address,property.city,property.state].filter(Boolean).join(", ");
-  const priceDisplay=property.priceLabel?`₹ ${String(property.priceLabel).replace(/^₹\s*/,"")}`:priceConsistent?money(price):"Price on request";
+  const priceDisplay=priceConsistent?money(price):"Confirm price";
   const similarItems=(similar?.properties||[]).filter(p=>p._id!==property._id);
   return <div className="min-h-screen w-full min-w-0 bg-slate-50 text-slate-900">
     <main className="mx-auto w-full min-w-0 max-w-7xl space-y-5 px-3 py-4 pb-36 sm:px-6 lg:py-6 lg:pb-12">

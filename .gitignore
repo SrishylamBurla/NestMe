@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local patch backups and bundle checks
+/.nestme-backups/
+/.bundle-check/

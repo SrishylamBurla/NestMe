@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { isValidLocation } from "@/lib/propertyValidation";
 import { useAuth } from "@/hooks/useAuth";
@@ -100,7 +101,7 @@ function Queue() {
         ? similar.length
         : filter === "stale"
           ? p.due
-          : p.issues.length),
+          : filter==="issues"?p.issues.length:p.flags?.some(f=>f.kind===filter)),
   );
   return (
     <main className="mx-auto max-w-5xl space-y-5 p-4 text-slate-800 sm:p-7">
@@ -147,6 +148,11 @@ function Queue() {
           >
             <option value="all">All on this page</option>
             <option value="issues">Needs improvement</option>
+            <option value="price">Price discrepancies</option>
+            <option value="pin">Check map pins</option>
+            <option value="purpose">Title and purpose</option>
+            <option value="photo">Photo links</option>
+            <option value="details">Room counts</option>
             <option value="duplicates">Possible duplicates</option>
             <option value="stale">Confirmation due</option>
           </select>
@@ -207,6 +213,7 @@ function Queue() {
                 Price label {p.priceLabel || "—"} · ₹{p.priceValue ?? "—"} · Pin{" "}
                 {p.location?.lat ?? "—"}, {p.location?.lng ?? "—"}
               </p>
+              {p.preview?.length>0&&<PhotoReview key={JSON.stringify([p._id,p.preview])} urls={p.preview}/>}
               {p.due && (
                 <p className="text-amber-800">Availability confirmation due</p>
               )}
@@ -312,4 +319,22 @@ function Queue() {
       </footer>
     </main>
   );
+}
+
+function PhotoReview({urls}){
+ const [results,setResults]=useState({});
+ const [attempt,setAttempt]=useState(0);
+ function start(){
+  setAttempt(n=>n+1);
+  setResults({});
+ }
+ const failed=Object.values(results).includes(false);
+ return <div className="space-y-2">
+ <button type="button" className={btn} onClick={start}>{attempt?'Retry photos':'Check photos'} ({urls.length})</button>
+ {attempt>0&&<div className="flex flex-wrap gap-2" key={attempt}>{urls.map((url,i)=><div key={i} className="w-24 text-xs">
+ <Image unoptimized referrerPolicy="no-referrer" loading="eager" src={url} alt={'Photo '+(i+1)} className="h-16 rounded-lg object-cover" width={96} height={64} onLoad={()=>setResults(r=>({...r,[i]:true}))} onError={()=>setResults(r=>({...r,[i]:false}))}/>
+ {results[i]===undefined?'Checking…':results[i]?'Loaded':'Failed to load'}
+ </div>)}</div>}
+ {failed&&<p className="text-amber-900">Retry on a stable connection before replacing a photo.</p>}
+ </div>
 }

@@ -1,8 +1,10 @@
+import { listingPayload, applyListingPayload } from "@/lib/propertyListPayload";
+import { purposeReview } from "@/lib/propertyChecks";
 import { escapeHtml } from "@/lib/emailSecurity";
 import { buildPropertySearchQuery, MapQueryError } from "@/lib/propertyMapQuery";
 import { createListingAtomically } from "@/lib/listingQuota";
 import { ApiError, rateLimit, readMultipart } from "@/lib/apiProtection";
-import { normalizeLocation, normalizePrice, PropertyInputError } from "@/lib/propertyValidation";
+import { normalizeLocation, normalizeListingPrice, normalizeListingDetails, PropertyInputError } from "@/lib/propertyValidation";
 import { getAuthUser } from "@/lib/getAuthUser";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/db";
@@ -28,7 +30,8 @@ export async function GET(req) {
     const {query,sort}=buildPropertySearchQuery(searchParams);
     const exclude=searchParams.get("exclude");
     if(exclude&&/^[a-f0-9]{24}$/i.test(exclude))query._id={$ne:exclude};
-    const properties=await Property.find(query).sort(sort).skip((page-1)*limit).limit(limit+1).select("title description listingType propertyType approvalStatus listingStatus priceLabel priceValue pricePerSqFt city state address location beds baths areaSqFt furnishing facing images amenities owner agent viewsCount createdAt updatedAt").populate({path:"agent",select:"user designation city verified rating",populate:{path:"user",select:"name avatar"}}).lean().maxTimeMS(8000);
+    const records=Property.find(query).sort(sort).skip((page-1)*limit).limit(limit+1);
+    const properties=await applyListingPayload(records,listingPayload(searchParams)).lean().maxTimeMS(8000);
     const hasMore=properties.length>limit;
     if(hasMore)properties.pop();
     return NextResponse.json({properties,page,hasMore},{headers:{"Cache-Control":"no-store"}});
@@ -77,9 +80,19 @@ export async function POST(req) {
        📦 READ FORM DATA
     ============================== */
     const formData = await readMultipart(req, 32 * 1024 * 1024);
+    const review = purposeReview({
+      title: formData.get("title"),
+      listingType: formData.get("listingType"),
+    });
+    if (review?.blocking) {
+      return NextResponse.json({ message: review.message, field: "title" }, { status: 400 });
+    }
+
 
     const location = normalizeLocation(formData.get("lat"), formData.get("lng"));
-    const price = normalizePrice(formData.get("priceLabel"), formData.get("priceValue"));
+    const price = normalizeListingPrice(formData.get("priceLabel"), formData.get("priceValue"));
+    const fields = Object.fromEntries(["propertyType","listingType","listingStatus","areaSqFt","beds","baths","furnishing"].map(key => [key, formData.get(key)]));
+    const details = normalizeListingDetails(fields, price.priceValue);
     const imageFiles = formData.getAll("images");
 
     /* ==============================
@@ -136,19 +149,12 @@ export async function POST(req) {
     const property = await createListingAtomically(user._id,{
       title: formData.get("title"),
       description: formData.get("description"),
-      listingType: formData.get("listingType"),
-      propertyType: formData.get("propertyType"),
       ...price,
-      pricePerSqFt: formData.get("pricePerSqFt"),
-      beds: Number(formData.get("beds")),
-      baths: Number(formData.get("baths")),
-      areaSqFt: Number(formData.get("areaSqFt")),
-      furnishing: formData.get("furnishing"),
+      ...details,
       facing: formData.get("facing"),
       address: formData.get("address"),
       city: formData.get("city"),
       state: formData.get("state"),
-      listingStatus: String(formData.get("listingStatus") || "available").toLowerCase(),
       amenities: formData.getAll("amenities[]"),
       location,
       images: uploadedImages,

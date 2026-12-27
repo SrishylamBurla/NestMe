@@ -1,4 +1,4 @@
-export const jobs = ["property-alerts", "subscription-reminders"];
+export const jobs = ["property-alerts", "subscription-reminders", "lead-follow-reminders"];
 export function jobState(row, now = Date.now(), maxHours = 26) {
   if (!row) return "unseen";
   const age = now - Date.parse(row.startedAt);

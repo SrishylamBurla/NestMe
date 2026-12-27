@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 import CompareButton from "@/components/discovery/CompareButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useGetExplorePropertiesQuery, useGetListingAccessQuery } from "@/store/services/PropertiesApi";
-import { parsePriceLabel } from "@/lib/propertyValidation";
+import { accurate } from "@/lib/propertyChecks";
 import { homeListingActions } from "@/lib/homeDiscovery";
 import styles from "./home.module.css";
 
@@ -51,8 +51,7 @@ function propertyHref(filters = {}) {
 }
 function displayPrice(property) {
   const n = Number(property.priceValue);
-  const parsed = parsePriceLabel(property.priceLabel);
-  if (!Number.isFinite(n) || n <= 0 || (parsed !== null && Math.abs(n - parsed) > 0.01)) return "Confirm price";
+  if (!accurate(property)) return "Confirm price";
   const fmt = x => x.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   return n >= 10000000 ? `₹${fmt(n / 10000000)} Cr` : n >= 100000 ? `₹${fmt(n / 100000)} L` : `₹${fmt(n)}`;
 }

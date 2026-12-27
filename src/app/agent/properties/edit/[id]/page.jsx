@@ -1,5 +1,5 @@
 "use client";
-import { propertyFormData } from "@/lib/propertyValidation";
+import { calculatedUnitPrice, propertyFormData } from "@/lib/propertyValidation";
 
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
@@ -42,8 +42,8 @@ export default function EditPropertyPage() {
         priceLabel: p.priceLabel || "",
         priceValue: p.priceValue || "",
         pricePerSqFt: p.pricePerSqFt || "",
-        beds: p.beds || 2,
-        baths: p.baths || 2,
+        beds: p.beds ?? 0,
+        baths: p.baths ?? 0,
         areaSqFt: p.areaSqFt || "",
         furnishing: p.furnishing || "semi",
         facing: p.facing || "",
@@ -138,16 +138,18 @@ export default function EditPropertyPage() {
                   onChange={(e) => update("priceLabel", e.target.value)}
                 />
                 <Input
-                  label="Price Value *"
+                  label="Price Value (₹) *"
+                  min="0.01"
+                  step="0.01"
                   type="number"
                   value={form.priceValue}
                   onChange={(e) => update("priceValue", e.target.value)}
                 />
                 <Input
-                  label="Price / Sq.ft"
-                  placeholder="₹ 8,500 / sq.ft"
-                  value={form.pricePerSqFt}
-                  onChange={(e) => update("pricePerSqFt", e.target.value)}
+                  label="Price / sq.ft (calculated)"
+                  placeholder="Enter price and area"
+                  value={calculatedUnitPrice(form.priceValue, form.areaSqFt)}
+                  readOnly
                 />
 
                 <Select
@@ -166,29 +168,37 @@ export default function EditPropertyPage() {
 
               {/* DETAILS */}
               <Section title="Property Details">
+                {["apartment", "villa"].includes(form.propertyType) && (
                 <Counter
                   label="Bedrooms"
                   value={form.beds}
                   onChange={(v) => update("beds", v)}
                 />
+                )}
+                {form.propertyType !== "plot" && (
                 <Counter
                   label="Bathrooms"
                   value={form.baths}
                   onChange={(v) => update("baths", v)}
                 />
+                )}
                 <Input
-                  label="Area (sq.ft)"
+                  label="Area (sq.ft) *"
+                  min="0.01"
+                  step="0.01"
                   type="number"
                   value={form.areaSqFt}
                   onChange={(e) => update("areaSqFt", e.target.value)}
                 />
 
+                {form.propertyType !== "plot" && (
                 <Select
                   label="Furnishing"
                   value={form.furnishing}
                   options={["none", "semi", "full"]}
                   onChange={(e) => update("furnishing", e.target.value)}
                 />
+                )}
 
                 <Select
                   label="Facing"

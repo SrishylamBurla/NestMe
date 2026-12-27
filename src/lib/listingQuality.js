@@ -1,9 +1,5 @@
-import {
-  isValidLocation,
-  normalizePrice,
-  parsePriceLabel,
-} from "./propertyValidation.js";
-
+import {checks,accurate} from "./propertyChecks.js";
+import {isValidLocation} from "./propertyValidation.js";
 export const REPORT_REASONS = [
   "Unavailable",
   "Incorrect price",
@@ -34,18 +30,12 @@ export function assessListing(p) {
       issues.push(message);
     }
   }
-  let price = true;
-  try {
-    normalizePrice(p.priceLabel, p.priceValue);
-  } catch {
-    price = false;
-  }
-  if (p.priceLabel?.trim() && parsePriceLabel(p.priceLabel) === null)
-    price = false;
+  const price = accurate(p);
+  const flags=checks(p);
   const pin = isValidLocation(p.location);
   const address = [p.city, p.state, p.address].every((v) => v?.trim());
   const photos = new Set(
-    (p.images || [])
+    (Array.isArray(p.images)?p.images:[])
       .map((img) => img?.url)
       .filter((url) => /^https:\/\/.+/i.test(url)),
   ).size;
@@ -66,9 +56,9 @@ export function assessListing(p) {
     "List applicable amenities",
   );
   return {
-    score,
-    issues,
-    canVerify: Boolean(isPublicListing(p) && price && pin && address && photos),
+    score:Math.max(0,score-flags.filter(f=>f.kind==="purpose").length*10),
+    issues:[...issues,...flags.filter(f=>f.kind!=="price"&&(f.kind!=="pin"||pin)&&(f.kind!=="photo"||photos)).map(f=>f.message)],
+    canVerify: Boolean(isPublicListing(p) && !flags.some(f=>f.blocking) && price && pin && address && photos),
   };
 }
 export function reportInput(body) {

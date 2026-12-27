@@ -1,3 +1,4 @@
+import { amountOf } from "./propertyChecks.js";
 export class PropertyInputError extends Error {}
 function numeric(value) {
   if ((typeof value !== "string" && typeof value !== "number") || String(value).trim() === "") return null;
@@ -31,13 +32,62 @@ export function normalizePrice(label, value) {
   if (parsed !== null && Math.abs(parsed - priceValue) > 0.01) throw new PropertyInputError("Price label and price in rupees do not match. Confirm the correct amount.");
   return { priceValue, priceLabel: priceLabel || priceValue.toLocaleString("en-IN") };
 }
+// Write-time rules are deliberately separate from legacy read/search helpers.
+function positiveDecimal(value, max) {
+  if (!["string", "number"].includes(typeof value) || !/^\d+(?:\.\d{1,2})?$/.test(String(value).trim())) return null;
+  const n = Number(value);
+  return n > 0 && n <= max ? n : null;
+}
+export function calculatedUnitPrice(priceValue, areaSqFt) {
+  const price = positiveDecimal(priceValue, Number.MAX_SAFE_INTEGER / 100);
+  const area = positiveDecimal(areaSqFt, Number.MAX_SAFE_INTEGER);
+  return price === null || area === null ? "" : (price / area).toFixed(2);
+}
+export function normalizeListingPrice(label, value) {
+  const priceValue = positiveDecimal(value, Number.MAX_SAFE_INTEGER / 100);
+  if (priceValue === null) throw new PropertyInputError("Enter a positive price in rupees, with at most two decimal places.");
+  const priceLabel = String(label ?? "").trim();
+  if (priceLabel) {
+    const parsed = amountOf(priceLabel);
+    if (parsed === null || Math.round(parsed * 100) !== Math.round(priceValue * 100))
+      throw new PropertyInputError("Confirm a numeric price label that matches the amount in rupees, or leave it blank.");
+  }
+  return { priceValue, priceLabel: priceLabel || priceValue.toLocaleString("en-IN", { maximumFractionDigits: 2 }) };
+}
+function rooms(value, name) {
+  if (value == null || value === "") return 0;
+  if (!["string", "number"].includes(typeof value) || !/^\d+$/.test(String(value).trim()) || !Number.isSafeInteger(Number(value)))
+    throw new PropertyInputError("Enter a non-negative whole number for " + name + ".");
+  return Number(value);
+}
+export function normalizeListingDetails(form, priceValue) {
+  const { propertyType, listingType } = form;
+  if (!["apartment","villa","plot","commercial"].includes(propertyType))
+    throw new PropertyInputError("Select a valid property type.");
+  if (!["sale","rent","lease"].includes(listingType))
+    throw new PropertyInputError("Select a valid listing purpose.");
+  const listingStatus = String(form.listingStatus || "available").toLowerCase();
+  if (!["available","sold","rented"].includes(listingStatus))
+    throw new PropertyInputError("Select a valid listing status.");
+  const areaSqFt = positiveDecimal(form.areaSqFt, Number.MAX_SAFE_INTEGER);
+  if (areaSqFt === null) throw new PropertyInputError("Enter a positive area in square feet, with at most two decimal places.");
+  const land = propertyType === "plot";
+  const residential = propertyType === "apartment" || propertyType === "villa";
+  const furnishing = land ? "none" : (form.furnishing || "none");
+  if (!["none","semi","full"].includes(furnishing)) throw new PropertyInputError("Select valid furnishing.");
+  return { propertyType, listingType, listingStatus, areaSqFt,
+    beds: residential ? rooms(form.beds, "bedrooms") : 0,
+    baths: land ? 0 : rooms(form.baths, "bathrooms"), furnishing,
+    pricePerSqFt: calculatedUnitPrice(priceValue, areaSqFt) };
+}
 export function validatePropertyForm(form) {
-  return { location: normalizeLocation(form.lat, form.lng), ...normalizePrice(form.priceLabel, form.priceValue) };
+  const price = normalizeListingPrice(form.priceLabel, form.priceValue);
+  return { location: normalizeLocation(form.lat, form.lng), ...price, ...normalizeListingDetails(form, price.priceValue) };
 }
 export function propertyFormData(form, images = []) {
   const validated = validatePropertyForm(form);
   const data = new FormData();
-  for (const [key, value] of Object.entries({...form, ...validated.location, priceLabel: validated.priceLabel, priceValue: validated.priceValue})) {
+  for (const [key, value] of Object.entries({...form, ...validated, ...validated.location})) {
     if (key === "images" || key === "location") continue;
     if (key === "amenities") { (value || []).forEach(a => data.append("amenities[]", a)); continue; }
     if (value !== null && value !== undefined) data.append(key, String(value));

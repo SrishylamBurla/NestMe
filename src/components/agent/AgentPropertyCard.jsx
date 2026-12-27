@@ -7,6 +7,7 @@ import {
   useUpdatePropertyMutation,
 } from "@/store/services/PropertiesApi";
 import Image from "next/image";
+import ListingImage from "@/components/ListingImage";
 
 export default function AgentPropertyCard({ property }) {
   const router = useRouter();
@@ -87,13 +88,15 @@ export default function AgentPropertyCard({ property }) {
         </div> */}
         <div className="relative font-sans w-full h-44">
           {/* Property Image */}
-          <Image
+          <ListingImage
             src={
               property.images?.[0]?.url ||
               "/propertyImg/placeholder-property.jpg"
             }
             alt="property"
             fill
+            sizes="(max-width: 767px) 94vw, (max-width: 1279px) 46vw, 32vw"
+            loading="lazy"
             className={`object-cover transition duration-300 ${
               property.approvalStatus === "rejected" ? "brightness-75" : ""
             }`}

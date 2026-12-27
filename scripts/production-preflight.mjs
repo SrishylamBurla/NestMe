@@ -1,11 +1,21 @@
-import { launchProblems, missingIndexes } from "./launch-checks.mjs";
+import { launchProblems, missingIndexes, schedulerProblems } from "./launch-checks.mjs";
 import { adminKey } from "../src/lib/securityPolicy.js";
 import dotenv from "dotenv";
+import { readFileSync } from "node:fs";
 import mongoose from "mongoose";
 dotenv.config({path:".env.local",quiet:true});
 dotenv.config({quiet:true});
 const launch=process.argv.includes("--launch");
 const missing=launch?launchProblems(process.env):[];
+try {
+ const schedule = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url),"utf8"));
+ const gaps = schedulerProblems(schedule,process.env.NESTME_EXTERNAL_CRONS);
+ console.log("Scheduler declarations:",gaps.length?gaps.join("; "):"present (execution not verified)");
+ if(launch)missing.push(...gaps);
+} catch {
+ console.log("Scheduler configuration could not be read.");
+ if(launch)missing.push("Check vercel.json scheduler declarations");
+}
 if(launch&&!process.argv.includes("--db"))missing.push("Use --launch with --db to verify the target database");
 for(const key of ["MONGO_URI","JWT_SECRET","NEXT_PUBLIC_APP_URL","RAZORPAY_KEY_ID","RAZORPAY_KEY_SECRET","NEXT_PUBLIC_RAZORPAY_KEY_ID","RAZORPAY_WEBHOOK_SECRET"]){
  if(!process.env[key]?.trim())missing.push(key);
@@ -44,7 +54,7 @@ if(process.argv.includes("--db")&&process.env.MONGO_URI){
   const collections=await db.listCollections({}, {nameOnly:true}).toArray();
   if(launch){
     const indexes={};
-    for(const name of ["paymentorders","apiratelimits","alertprofiles","savedsearches","shortlists","listingreports","notifications","sitevisits","renewaldeliveries"]){
+    for(const name of ["paymentorders","apiratelimits","alertprofiles","savedsearches","shortlists","listingreports","notifications","sitevisits","renewaldeliveries","leads","subscriptions"]){
       indexes[name]=collections.some(c=>c.name===name)?await db.collection(name).indexes():[];
     }
     const gaps=missingIndexes(indexes);

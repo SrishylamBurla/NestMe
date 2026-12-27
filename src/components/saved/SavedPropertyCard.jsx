@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRemoveSavedPropertyMutation } from "@/store/services/savedApi";
 import { useState } from "react";
-import Image from "next/image";
+import ListingImage from "@/components/ListingImage";
 
 export default function SavedPropertyCard({ property }) {
   // ✅ ALWAYS CALL HOOKS FIRST
@@ -37,16 +37,18 @@ export default function SavedPropertyCard({ property }) {
 
       {/* IMAGE */}
       <Link
-        href={`/properties/${property._id}`}
+        prefetch={false} href={`/properties/${property._id}`}
         className="relative w-24 h-24 sm:w-32 sm:h-32 rounded-xl overflow-hidden shrink-0"
       >
-        <Image
+        <ListingImage
           src={
             property.images?.[0]?.url ||
             "/propertyImg/placeholder-property.jpg"
           }
           alt={property.title}
           fill
+            sizes="(max-width: 639px) 96px, 128px"
+            loading="lazy"
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
@@ -86,7 +88,7 @@ export default function SavedPropertyCard({ property }) {
             </button>
           </div>
 
-          <Link href={`/properties/${property._id}`}>
+          <Link prefetch={false} href={`/properties/${property._id}`}>
             <h3 className="text-sm sm:text-base font-semibold text-slate-800 truncate group-hover:text-teal-600 transition">
               {property.title}
             </h3>

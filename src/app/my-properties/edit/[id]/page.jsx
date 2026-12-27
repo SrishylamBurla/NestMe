@@ -1,6 +1,6 @@
 
 "use client";
-import { validatePropertyForm } from "@/lib/propertyValidation";
+import { calculatedUnitPrice, validatePropertyForm } from "@/lib/propertyValidation";
 
 import { useEffect, useState } from "react";
 
@@ -186,9 +186,9 @@ export default function EditPropertyPage() {
         pricePerSqFt:
           p.pricePerSqFt || "",
 
-        beds: p.beds || 2,
+        beds: p.beds ?? 0,
 
-        baths: p.baths || 2,
+        baths: p.baths ?? 0,
 
         areaSqFt:
           p.areaSqFt || "",
@@ -264,7 +264,8 @@ export default function EditPropertyPage() {
   // =========================
   const submitHandler = async (e) => {
     e.preventDefault();
-    try { validatePropertyForm(form); } catch (error) { alert(error.message); return; }
+    let validated;
+    try { validated = validatePropertyForm(form); } catch (error) { alert(error.message); return; }
 
     try {
 
@@ -274,7 +275,9 @@ export default function EditPropertyPage() {
       // BASIC FIELDS
       // =========================
 
-      Object.entries(form).forEach(
+      const fields = {...form, ...validated, ...validated.location};
+      delete fields.location;
+      Object.entries(fields).forEach(
         ([key, value]) => {
 
           if (key === "amenities") {
@@ -793,10 +796,7 @@ export default function EditPropertyPage() {
                 </label>
 
                 <input
-                  type="number"
-                  value={
-                    form.priceValue
-                  }
+                  type="number" min="0.01" step="0.01" value={form.priceValue}
                   onChange={(e) =>
                     update(
                       "priceValue",
@@ -810,20 +810,13 @@ export default function EditPropertyPage() {
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold">
-                  Price/SqFt
+                  Price / sq.ft (calculated)
                 </label>
 
                 <input
-                  value={
-                    form.pricePerSqFt
-                  }
-                  onChange={(e) =>
-                    update(
-                      "pricePerSqFt",
-                      e.target.value
-                    )
-                  }
-                  placeholder="8400"
+                  value={calculatedUnitPrice(form.priceValue, form.areaSqFt)}
+                  readOnly
+                  placeholder="Enter price and area"
                   className="w-full h-14 rounded-2xl border border-slate-200 px-5"
                 />
               </div>
@@ -832,6 +825,7 @@ export default function EditPropertyPage() {
 
             <div className="grid md:grid-cols-5 gap-5">
 
+              {["apartment", "villa"].includes(form.propertyType) && (
               <div className="space-y-2">
                 <label className="text-sm font-semibold">
                   Beds
@@ -849,7 +843,9 @@ export default function EditPropertyPage() {
                   className="w-full h-14 rounded-2xl border border-slate-200 px-5"
                 />
               </div>
+              )}
 
+              {form.propertyType !== "plot" && (
               <div className="space-y-2">
                 <label className="text-sm font-semibold">
                   Baths
@@ -869,17 +865,15 @@ export default function EditPropertyPage() {
                   className="w-full h-14 rounded-2xl border border-slate-200 px-5"
                 />
               </div>
+              )}
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold">
-                  Area SqFt
+                  Area (sq.ft) *
                 </label>
 
                 <input
-                  type="number"
-                  value={
-                    form.areaSqFt
-                  }
+                  type="number" min="0.01" step="0.01" value={form.areaSqFt}
                   onChange={(e) =>
                     update(
                       "areaSqFt",
@@ -1056,6 +1050,7 @@ export default function EditPropertyPage() {
 
             <div className="grid md:grid-cols-2 gap-5">
 
+              {form.propertyType !== "plot" && (
               <div className="space-y-2">
                 <label className="text-sm font-semibold">
                   Furnishing
@@ -1085,6 +1080,7 @@ export default function EditPropertyPage() {
                   )}
                 </select>
               </div>
+              )}
 
               <div className="space-y-2">
                 <label className="text-sm font-semibold">

@@ -106,7 +106,7 @@ function Dashboard() {
                   <h3 className="font-semibold">
                     {j.name === "property-alerts"
                       ? "Property alerts and visits"
-                      : "Subscription reminders"}
+                      : j.name === "lead-follow-reminders" ? "Lead follow-up reminders" : "Subscription reminders"}
                   </h3>
                   <span
                     className={

@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import ListingImage from "@/components/ListingImage";
 import { useRef, useState, useEffect } from "react";
 
 export default function SimilarProperties({
@@ -110,7 +110,7 @@ export default function SimilarProperties({
         {properties.map((p) => (
           <Link
             key={p._id}
-            href={`/properties/${p._id}`}
+            prefetch={false} href={`/properties/${p._id}`}
             className="
             snap-start
             min-w-[280px]
@@ -138,13 +138,15 @@ export default function SimilarProperties({
               {/* IMAGE */}
               <div className="relative h-[240px] overflow-hidden">
 
-                <Image
+                <ListingImage
                   src={
                     p.images?.[0]?.url ||
                     "/propertyImg/placeholder-property.jpg"
                   }
                   alt={p.title}
                   fill
+            sizes="(max-width: 639px) 280px, (max-width: 767px) 320px, 360px"
+            loading="lazy"
                   className="
                   object-cover
                   group-hover:scale-110

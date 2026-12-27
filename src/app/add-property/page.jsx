@@ -1,5 +1,5 @@
 "use client";
-import { validatePropertyForm } from "@/lib/propertyValidation";
+import { calculatedUnitPrice, validatePropertyForm } from "@/lib/propertyValidation";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -108,19 +108,21 @@ export default function AddPropertyPage() {
       return;
     }
 
-    try { validatePropertyForm(form); } catch (error) { setError(error.message); return; }
+    let validated;
+    try { validated = validatePropertyForm({...form, listingType}); } catch (error) { setError(error.message); return; }
     const formData = new FormData();
 
     // Text fields
-    Object.keys(form).forEach((key) => {
+    const fields = {...form, ...validated, ...validated.location};
+    delete fields.location;
+    Object.keys(fields).forEach((key) => {
       if (key === "amenities") {
         form.amenities.forEach((a) => formData.append("amenities[]", a));
       } else {
-        formData.append(key, form[key]);
+        formData.append(key, fields[key]);
       }
     });
 
-    formData.append("listingType", listingType);
 
     // Append Images
     imageFiles.forEach((file) => {
@@ -225,16 +227,18 @@ export default function AddPropertyPage() {
                   onChange={(e) => update("priceLabel", e.target.value)}
                 />
                 <Input
-                  label="Price Value *"
+                  label="Price Value (₹) *"
+                  min="0.01"
+                  step="0.01"
                   type="number"
                   value={form.priceValue}
                   onChange={(e) => update("priceValue", e.target.value)}
                 />
                 <Input
-                  label="Price / Sq.ft"
-                  placeholder="₹ 8,500 / sq.ft"
-                  value={form.pricePerSqFt}
-                  onChange={(e) => update("pricePerSqFt", e.target.value)}
+                  label="Price / sq.ft (calculated)"
+                  placeholder="Enter price and area"
+                  value={calculatedUnitPrice(form.priceValue, form.areaSqFt)}
+                  readOnly
                 />
 
                 <Select
@@ -253,29 +257,37 @@ export default function AddPropertyPage() {
 
               {/* DETAILS */}
               <Section title="Property Details">
+                {["apartment", "villa"].includes(form.propertyType) && (
                 <Counter
                   label="Bedrooms"
                   value={form.beds}
                   onChange={(v) => update("beds", v)}
                 />
+                )}
+                {form.propertyType !== "plot" && (
                 <Counter
                   label="Bathrooms"
                   value={form.baths}
                   onChange={(v) => update("baths", v)}
                 />
+                )}
                 <Input
-                  label="Area (sq.ft)"
+                  label="Area (sq.ft) *"
+                  min="0.01"
+                  step="0.01"
                   type="number"
                   value={form.areaSqFt}
                   onChange={(e) => update("areaSqFt", e.target.value)}
                 />
 
+                {form.propertyType !== "plot" && (
                 <Select
                   label="Furnishing"
                   value={form.furnishing}
                   options={["none", "semi", "full"]}
                   onChange={(e) => update("furnishing", e.target.value)}
                 />
+                )}
 
                 <Select
                   label="Facing"

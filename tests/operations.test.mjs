@@ -7,7 +7,7 @@ import {
   maxAgeHours,
 } from "../src/lib/operations.js";
 import { observedJob } from "../src/lib/jobMonitor.js";
-import { launchProblems, missingIndexes } from "../scripts/launch-checks.mjs";
+import { launchProblems, missingIndexes, schedulerProblems } from "../scripts/launch-checks.mjs";
 
 test("alerts drain eligible accounts and stop on empty, deadline or batch cap", async () => {
   let calls = 0;
@@ -113,6 +113,8 @@ test("required unique, TTL and partial indexes agree with NestMe model definitio
     "Notification",
     "SiteVisit",
     "RenewalDelivery",
+    "Lead",
+    "Subscription",
   ]) {
     const { default: model } = await import("../src/models/" + name + ".js");
     catalog[model.collection.name] = model.schema
@@ -125,4 +127,19 @@ test("required unique, TTL and partial indexes agree with NestMe model definitio
     { key: { property: 1, reporter: 1 }, unique: true },
   ];
   assert.equal(missingIndexes(catalog).length, 2);
+});
+
+test("launch preflight detects private values even under otherwise public aliases",()=>{
+ const secret="test-secret-value-never-print";
+ const problems=launchProblems({JWT_SECRET:secret,NEXT_PUBLIC_WIDGET:secret,NEXT_PUBLIC_CRON_TOKEN:"sample",NESTME_LEAD_FOLLOW_PUSH:"yes"});
+ assert.ok(problems.some(x=>x.includes("NEXT_PUBLIC_WIDGET")));
+ assert.ok(problems.some(x=>x.includes("NEXT_PUBLIC_CRON_TOKEN")));
+ assert.ok(problems.some(x=>x.includes("NESTME_LEAD_FOLLOW_PUSH")));
+ assert.ok(!problems.join(" ").includes(secret));
+});
+test("scheduler declarations require all three jobs and external declarations are explicit",()=>{
+ const config={crons:[{path:"/api/cron/subscription-reminders",schedule:"30 3 * * *"}]};
+ assert.deepEqual(schedulerProblems(config),["Scheduler not declared: property-alerts","Scheduler not declared: lead-follow-reminders"]);
+ assert.deepEqual(schedulerProblems(config,"property-alerts,lead-follow-reminders"),[]);
+ assert.equal(schedulerProblems({crons:[{path:"/api/cron/lead-follow-reminders",schedule:"invalid"}]},"").length,3);
 });

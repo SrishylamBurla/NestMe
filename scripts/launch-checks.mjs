@@ -1,3 +1,14 @@
+const serverOnly = /SECRET|PRIVATE_KEY|PASSWORD|MONGO_URI|DATABASE_URL|EMAIL_PASS|ACCESS_TOKEN|OPENAI_API_KEY|JWT|TOTP|CRON|SERVICE_ACCOUNT/i;
+const secretKeys = ["MONGO_URI","JWT_SECRET","CRON_SECRET","RAZORPAY_KEY_SECRET","RAZORPAY_WEBHOOK_SECRET","STRIPE_SECRET_KEY","STRIPE_WEBHOOK_SECRET","EMAIL_PASS","CLOUDINARY_API_SECRET","FIREBASE_PRIVATE_KEY","OPENAI_API_KEY"];
+export function schedulerProblems(config, external = "") {
+  const jobs = ["subscription-reminders","property-alerts","lead-follow-reminders"];
+  const declared = new Set((Array.isArray(config?.crons) ? config.crons : [])
+    .filter(c => typeof c?.schedule === "string" && c.schedule.trim().split(/\s+/).length === 5)
+    .map(c => c.path));
+  const outside = new Set(String(external || "").split(",").map(x => x.trim()).filter(Boolean));
+  return jobs.filter(name => !declared.has("/api/cron/" + name) && !outside.has(name))
+    .map(name => "Scheduler not declared: " + name);
+}
 export function launchProblems(env) {
   const issues = [];
   const required = [
@@ -58,12 +69,14 @@ export function launchProblems(env) {
       "Use matching public HTTPS origins for NEXT_PUBLIC_APP_URL and NESTME_SITE_URL",
     );
   }
+  const privateValues = new Set([...secretKeys, ...Object.keys(env).filter(k=>k.startsWith("NESTME_TOTP_"))]
+    .map(key=>env[key]).filter(v=>typeof v==="string" && v.length>=8));
+  if (env.NESTME_LEAD_FOLLOW_PUSH !== undefined && !["true","false"].includes(env.NESTME_LEAD_FOLLOW_PUSH))
+    issues.push("NESTME_LEAD_FOLLOW_PUSH must be true or false");
   for (const [key, value] of Object.entries(env)) {
     if (!key.startsWith("NEXT_PUBLIC_") || !value) continue;
     if (
-      /SECRET|PRIVATE_KEY|PASSWORD|MONGO_URI|EMAIL_PASS|ACCESS_TOKEN|OPENAI_API_KEY/i.test(
-        key,
-      )
+      serverOnly.test(key) || privateValues.has(value)
     )
       issues.push("Remove server-only value from " + key);
   }
@@ -98,6 +111,8 @@ export function missingIndexes(indexes) {
       "buyer,startsAt",
       (i) => i.unique && i.partialFilterExpression?.status === "confirmed",
     ],
+    ["leads", "plan.reminder.state,plan.due,_id", (i) => !i.sparse && !i.partialFilterExpression],
+    ["subscriptions", "user,status,endDate", (i) => i.key.endDate === -1],
     ["renewaldeliveries", "state,dueAt", () => true],
     [
       "renewaldeliveries",
@@ -111,7 +126,7 @@ export function missingIndexes(indexes) {
         !(indexes[name] || []).some(
           (i) =>
             Object.keys(i.key).join(",") === keys &&
-            Object.values(i.key).every((v) => v === 1) &&
+            Object.entries(i.key).every(([key,v]) => v === (name === "subscriptions" && key === "endDate" ? -1 : 1)) &&
             match(i),
         ),
     )

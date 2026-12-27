@@ -1,67 +1,35 @@
-import { NextResponse } from "next/server";
-import mongoose from "mongoose";
-import connectDB from "@/lib/db";
 import Lead from "@/models/Lead";
-import Property from "@/models/Property"
-import User from "@/models/Property"
+import Property from "@/models/Property";
 import AgentProfile from "@/models/AgentProfile";
-import { getAuthUser } from "@/lib/getAuthUser";
+import { protectedRoute, json, readJson, ApiError, rateLimit } from "@/lib/apiProtection";
+import { validObjectId } from "@/lib/securityRules";
+import { followChange, visiblePlan, followRevisionFilter, leadStatuses } from "@/lib/leadFollow";
 
-export async function PUT(req, context) {
-  try {
-    await connectDB();
-
-    const user = await getAuthUser(req);
-
-    if (!user) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
-    }
-
-    const { leadId } = await context.params;
-    const { status } = await req.json();
-
-    if (!mongoose.Types.ObjectId.isValid(leadId)) {
-      return NextResponse.json({ message: "Invalid lead id" }, { status: 400 });
-    }
-
-    // IMPORTANT: populate property
-    const lead = await Lead.findById(leadId)
-      .populate("user", "name email")
-      .populate("property", "priceLabel priceValue city owner")
-      .populate({
-        path: "agent",
-        populate: {
-          path: "user",
-          select: "name email phone",
-        },
-      });
-
-    if (!lead) {
-      return NextResponse.json({ message: "Lead not found" }, { status: 404 });
-    }
-
-    //  Agent check
-    const isAgent =
-      user.role==="agent" && user.agentProfileId &&
-      user.agentProfileId.toString() === String(lead.agent?._id);
-
-    //  Owner check
-    const isOwner = lead.property?.owner?.toString() === user._id.toString();
-
-    if (!isAgent && !isOwner) {
-      return NextResponse.json({ message: "Unauthorized" }, { status: 403 });
-    }
-
-    if(!["new","contacted","closed","rejected"].includes(status))return NextResponse.json({message:"Invalid lead status"},{status:400});
-    lead.status = status;
-    await lead.save();
-
-    return NextResponse.json({
-      message: "Status updated",
-      lead,
-    });
-  } catch (err) {
-    console.error(err);
-    return NextResponse.json({ message: "Server error" }, { status: 500 });
+export const PUT = protectedRoute(async (req, { params }, user) => {
+  const { leadId } = await params;
+  const { status } = await readJson(req);
+  if (!validObjectId(leadId)) throw new ApiError("Invalid lead id.");
+  if (!leadStatuses.includes(status)) throw new ApiError("Invalid lead status.");
+  const denied = await rateLimit("lead-status", user._id, 120);
+  if (denied) return denied;
+  const lead = await Lead.findById(leadId).select("+plan").lean();
+  if (!lead) throw new ApiError("Lead not found", 404);
+  // Preserve existing property-owner access; active agents may also manage assigned leads.
+  const isOwner = lead.property && await Property.exists({ _id: lead.property, owner: user._id });
+  const isAgent = user.role === "agent" && lead.agent &&
+    await AgentProfile.exists({ _id: lead.agent, user: user._id });
+  if (!isOwner && !isAgent) throw new ApiError("Unauthorized", 403);
+  const revision = visiblePlan(lead.plan).revision;
+  const next = followChange(lead, { action: "status", status, previousStatus: lead.status, revision });
+  if (next.unchanged) {
+    const { plan: _privatePlan, ...publicLead } = lead;
+    return json({ message: "Status updated", lead: publicLead });
   }
-}
+  const updated = await Lead.findOneAndUpdate(
+    { _id: leadId, status: lead.status, $and: [followRevisionFilter(revision)] },
+    { $set: { status: next.status, plan: next.plan } },
+    { new: true, runValidators: true },
+  ).select("-plan").lean();
+  if (!updated) throw new ApiError("The lead has changed. Refresh and try again.", 409);
+  return json({ message: "Status updated", lead: updated });
+});

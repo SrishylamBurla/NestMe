@@ -1,6 +1,6 @@
 import { buildPropertySearchQuery, BOUND_KEYS, MapQueryError } from "./propertyMapQuery.js";
 import { normalizeSavedCriteria, SEARCH_CRITERIA_KEYS } from "./savedSearchCriteria.js";
-import { parsePriceLabel } from "./propertyValidation.js";
+import { accurate } from "./propertyChecks.js";
 
 export const EXPLORE_PAGE_SIZE = 12;
 export const EXPLORE_MAX_PAGE = 1000;
@@ -22,8 +22,7 @@ export function validMapLocation(location) {
 
 export function explorerPrice(property) {
   const amount = Number(property.priceValue);
-  const label = parsePriceLabel(property.priceLabel);
-  if (!Number.isFinite(amount) || amount <= 0 || (label !== null && Math.abs(amount - label) > 0.01)) return "Confirm price";
+  if (!accurate(property)) return "Confirm price";
   const fmt = n => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
   return amount >= 1e7 ? `₹${fmt(amount / 1e7)} Cr` : amount >= 1e5 ? `₹${fmt(amount / 1e5)} L` : `₹${fmt(amount)}`;
 }

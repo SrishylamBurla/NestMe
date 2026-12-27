@@ -18,6 +18,15 @@ export const agentApi = api.injectEndpoints({
       providesTags: ["Lead"],
     }),
 
+    saveAgentFollow: builder.mutation({
+      query: ({ agentId, ...body }) => ({
+        url: `/agents/${agentId}/leads`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: ["Lead", "UserLeads"],
+    }),
+
     getAgentStats: builder.query({
       query: (agentId) => `agents/${agentId}/stats`,
       providesTags: ["Property", "Lead"],
@@ -40,6 +49,7 @@ export const {
   useGetAgentPropertiesQuery,
   useGetAgentLeadsQuery,
   useGetAgentStatsQuery,
+  useSaveAgentFollowMutation,
   useGetAgentAppointmentsQuery,
   useGetAgentEnquiriesQuery,
   // useGetAgentSubscriptionQuery,
